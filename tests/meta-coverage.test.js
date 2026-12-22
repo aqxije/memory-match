@@ -4,11 +4,11 @@
  * AC 覆盖自检（Phase 2 终态；M8 未交付 N/A）：交付口径 72 [L] 行 + 17 [M] 行；
  * 1) 旧 39 条 [L] AC 全部保留；Phase 1/2 新增 [L]/[L+M] AC 均有映射（72 行 = 最终 77 − M8 N/A 5）；
  * 2) 映射文件存在且文件内含该 AC 编号；关键用例名与真实 test() 一致（支持「…」前缀）；
- * 3) [M]/[L+M] 人工核验映射独立成表（19 行），V# 合法、唯一、覆盖 V1–V15，不混入 [L] 主表；
+ * 3) [M]/[L+M] 人工核验映射独立成表（17 行：10 [M] + 7 [L+M]；M8-05/06 未交付 N/A），V# 合法、唯一、覆盖 V1–V15，不混入 [L] 主表；
  *    repo 精简版不含 docs/（.gitignore 排除）：REG-07 自包含；本地存在 docs/arch/dino-verification.md 时附加核对 V# 存在；
  * 4) AC-COVERAGE 顶部统计（用例数/文件数/helpers/[L] AC/[M] AC）与实际一致；
  * 5) REG-02：行为断言基线保护（既有测试文件用例数不减少、既有「配对失败」用例名保留）。
- * Phase 3（M8）补齐时：扩展 NEW_L_ACS、EXPECTED_FILES 与统计即可（M8 未交付则删 M8 行/测试并同步）。
+ * M8 未交付（终态）：M8-01..06 标 N/A，不纳入 REQUIRED_* / 统计；若未来交付 M8 再扩展 NEW_L_ACS、EXPECTED_FILES 与统计并移除 N/A 护栏。
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

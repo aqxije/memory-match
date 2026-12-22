@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * 静态接线/工程约束：TH-09/TH-10、SYM-03、REG-05（Phase 1：主题+M1；Phase 2 增 M3 脚本/提示；Phase 3 增 daily）
+ * 静态接线/工程约束：TH-09/TH-10、SYM-03、REG-05（Phase 1：主题+M1；Phase 2 增 M3 脚本/提示；M8 未交付 N/A → 无 daily 脚本/模块）
  * 权威：docs/spec/SPEC-dino.md §3.5、§4；docs/arch/dino-design.md §2.2–§2.3、§3.9
  * 纯静态扫描（Node 无 DOM、无网络）。
  */
@@ -24,7 +24,7 @@ const HTML = HTML_RAW.replace(/<!--[\s\S]*?-->/g, '');
 const MAIN = fs.readFileSync(MAIN_PATH, 'utf8');
 const README = fs.readFileSync(README_PATH, 'utf8');
 
-// 最终（Phase 3）脚本序；Phase 1 子集须按此相对顺序出现（P2/P3 模块可后补）
+// 交付口径脚本序（22 脚本）；未来 M8 若交付再补 src/core/daily.js（当前 N/A、无此文件，故不列入，避免误以为已加载）
 const FINAL_ORDER = [
   'src/core/rng.js',
   'src/core/catalog.js',
@@ -38,7 +38,6 @@ const FINAL_ORDER = [
   'src/core/event-bus.js',
   'src/core/game.js',
   'src/core/dex.js',
-  'src/core/daily.js',
   'src/render-model.js',
   'src/storage.js',
   'src/audio.js',
@@ -73,7 +72,6 @@ const SCRIPT_TO_MODULE = {
   'src/core/event-bus.js': 'EventBus',
   'src/core/game.js': 'Game',
   'src/core/dex.js': 'Dex',
-  'src/core/daily.js': 'Daily',
   'src/render-model.js': 'RenderModel',
   'src/storage.js': 'Storage',
   'src/audio.js': 'Audio',

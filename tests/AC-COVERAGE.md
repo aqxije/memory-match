@@ -10,7 +10,7 @@
 
 | 项目 | 值 |
 |---|---|
-| 用例数 | 214（旧 122 + Phase 1 新增 49 + meta 增补 4 + Phase 2 新增 35 + M8 N/A 护栏 1 + Phase 1 评审修复 C1/C2 纯函数 3；M8 未交付 → 无 daily 用例） |
+| 用例数 | 216（旧 122 + Phase 1 新增 49 + meta 增补 4 + Phase 2 新增 35 + M8 N/A 护栏 1 + Phase 1 评审修复 C1/C2 纯函数 3 + 终验 fix2 storage shim 2；M8 未交付 → 无 daily 用例） |
 | 测试文件 | 20 个用例文件 + 5 个 helpers（M8 未交付 → 无 daily.test.js） |
 | [L] AC | 72（旧 39 + Phase 1 新增 23 + Phase 2 新增 10；= 最终 77 − M8 未交付 N/A 5） |
 | [M] AC | 17（10 [M] + 7 [L+M]；= 19 − M8-05/M8-06 N/A 2） |
@@ -94,7 +94,7 @@
 | M3-01 | 关联牌组结构/双射/supportsPairs/边界/自定义关系对；经典牌组回归 | tests/related-deck.test.js | 「M3-01 D1–D3 牌组结构…」「M3-01 同 pair 两面不同且同 speciesId…」「M3-01 同 seed 可复现…」「M3-01 supportsPairs…」「M3-01 边界…」「M3-01 自定义 relationPairs…」 |
 | M3-02 | D1–D3 抽取：RELATION_PAIRS 副本 rng 洗牌取前 6/8/10；D3=全部 10 对；同 seed 同子集、多 seed 覆盖 10 对 | tests/related-deck.test.js | 「M3-02 抽取规则…」 |
 | M3-03 | 关联模式判定按 pairId：同 pair 异面成功/错配 800ms/连击/计分/暂停/切后台/重开/结算同经典 | tests/game-seams.test.js | 「M3-03 assoc 判定…」「M3-03 assoc 暂停/切后台/重开/结算同经典…」 |
-| M3-04 | storage 键重定向：精确映射/未命中透传/null 会话内存/isDegraded 透传；assoc 榜隔离/清空只清 assoc/损坏降级；键约束；经游戏实例隔离 | tests/storage-redirect.test.js、tests/game-seams.test.js | 「M3-04 storage.js UMD…」「M3-04 精确映射…」「M3-04 映射目标 null（会话内存）…」「M3-04 isDegraded 透传…」「M3-04 assoc 榜隔离…」「M3-04/REG-04 assoc 榜语义…」「M3-04 映射 null 的榜（会话内存）…」「M3-04/TH-10 键约束…」「M3-04 assoc 独立榜（经游戏实例）…」 |
+| M3-04 | storage 键重定向：精确映射/未命中透传/null 会话内存/isDegraded 透传；写失败读回（failed 键 mem 优先）/成功·remove·外部清空不复活；assoc 榜隔离/清空只清 assoc/损坏降级；键约束；经游戏实例隔离 | tests/storage-redirect.test.js、tests/game-seams.test.js | 「M3-04 storage.js UMD…」「M3-04 精确映射…」「M3-04 映射目标 null（会话内存）…」「M3-04 isDegraded 透传…」「M3-04 assoc 榜隔离…」「M3-04/REG-04 assoc 榜语义…」「M3-04 映射 null 的榜（会话内存）…」「M3-04/TH-10 键约束…」「M3-04 assoc 独立榜（经游戏实例）…」「M3-04 重定向写失败读回…」「M3-04 重定向生命周期…」 |
 | M3-05 | 模式宿主/恒等：默认 classic；assoc 快照 mode；重开/返回/结算保持；脚本序/boot/入口/D4 静态；无定时器泄漏（M8 未交付：无 daily mode 断言） | tests/game-seams.test.js、tests/wiring.test.js | 「M3-05 mode 只读…」「M3-05 assoc 模式生命周期…」「TH-10/M3-05 脚本序=期望序…」「TH-10/M3-05 boot 清单一致…」「M3-05/M3-07 关联入口/D4/模式宿主静态…」 |
 | M3-06 | 关联 aria/HUD/relationHint；提示 VM（10 对/默认收起/仅 playing 展开）；关联播报（是一对+连击+首次发现合并）；错配 3 条；关联榜/清空/提示播报文案 | tests/render-model-dino.test.js | 「M3-06 关联 aria/HUD…」「M3-06 配对提示 VM…」「M3-06 关联播报…」「M3-06/TH-04 关联榜/清空/提示播报文案…」 |
 | M3-08 | 关联对/环境对→图鉴：speciesIdsForCards 两面去重同物种；D3 10 对 collect 各 +1；环境/关联元素不入库 | tests/game-seams.test.js、tests/catalog.test.js、tests/dex.test.js | 「M3-08 关联对→图鉴…」「M1-02/M3-08 speciesIdsForCards…」「M1-02/M3-08 环境/关联面归属…」 |
@@ -141,7 +141,7 @@
 
 - **白名单（REG-02；11–14 条）**：仅 `cards.test.js`（AC-14 符号池 emoji→glyph）、`config.test.js`（AC-14 标题/字段允许改，可保留）、`render-model.test.js`（初始 playing/glyph+aria、getSymbol；另 3 条条件项）、`repo.test.js`（AC-57 扩展新 core require）、`meta-coverage.test.js`（新 AC 清单/统计/解析器/4 条新增）为有意更新；`cards`/`config`/`render-model`/`repo` 的行为断言零修改；既有测试名「配对失败」等不改（TH-04 豁免）；`tests/` 不参与负向词扫描。
 - **元测试**：`REQUIRED_L_ACS`（72 = 交付口径；最终含 M8 为 77）、`REQUIRED_M_ACS`（17 = 交付口径；含 M8 为 19）、`DUAL_ACS`（7 = 交付口径；含 M8-06 为 8）、`EXPECTED_FILES`（20；含 daily 为 21）；M8-01..06 仅 N/A 表，不纳入上述常量；行数=常量数、AC 唯一、文件存在且含 AC、关键用例名=真实 `test()`、统计（用例数/测试文件/helpers/[L] AC/[M] AC）一致；`[M]` V# 校验**自包含**（合法/唯一/在 V1–V15 内、REG-07 覆盖全部 15 项；干净副本无 `docs/` 仍通过；本地存在 `docs/arch/dino-verification.md` 时附加核对 V# 存在）；旧 39 条不丢失；强校验只增不减；M8 未交付护栏见 `AC-58/REG-06 M8 未交付（N/A）护栏…`（无 daily.js/daily.test.js/入口/键）。
-- **M8 未交付（N/A，终态）**：M8-01..06 标 N/A；不建 `daily.js`/`daily.test.js`/入口/`mm.v1.daily`；终态 **[L] 72 行 / [M] 17 行 / 用例 211 / 20 用例文件 + 5 helpers**。若未来恢复 M8：新增 daily.js/daily.test.js + M8 [L] 5 行 + [M] 2 行（M8-05/06）+ 相关 VM/文案/wiring 用例，并同步删除 N/A 护栏断言与统计。
+- **M8 未交付（N/A，终态）**：M8-01..06 标 N/A；不建 `daily.js`/`daily.test.js`/入口/`mm.v1.daily`；终态 **[L] 72 行 / [M] 17 行 / 用例 216 / 20 用例文件 + 5 helpers**。若未来恢复 M8：新增 daily.js/daily.test.js + M8 [L] 5 行 + [M] 2 行（M8-05/06）+ 相关 VM/文案/wiring 用例，并同步删除 N/A 护栏断言与统计。
 - **Phase 2 已完成**：M3-01/02/03/04/05/06/08 与 REG-01/03/04 已映射；Phase 2 白名单仅 `repo.test.js` AC-57 扩展（related-deck/storage require）+ `helpers/harness.js` `requireCore` 扩展 + `meta` 联动（不改行为断言；cards/config/render-model/状态机等零改动）。
 - **辅助测试**：假时钟契约、状态迁移矩阵、边界 E1–E5、事件顺序/订阅/重入、安全扫描、全仓零依赖、布局算法等（见 §2.1 映射）。
 

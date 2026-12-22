@@ -4,6 +4,7 @@
  * 存储键重定向与独立榜隔离：M3-04、REG-03/04、SYM-06、TH-10（M8 未交付：null 映射按通用 shim 契约测试，不涉及 daily 键/入口）
  * 权威：docs/spec/SPEC-dino.md §3.2/§3.3/§3.5、§4；docs/arch/dino-design.md §3.5
  * 纯逻辑（Node 无 DOM）；fake base storage + 真实 leaderboard/settings；不 mock 内部函数。
+ * fix2（P2-04）补充：重定向键写失败读回（failed 键 mem 优先）、成功/remove/外部清空不复活旧值、isDegraded 透传不变。
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -31,6 +32,31 @@ function makeBase(options) {
   const base = createFakeStorage(opts);
   base.isDegraded = function () { return !!opts.degraded; };
   return base;
+}
+
+/** 可切换故障/外部操作的 base：模拟配额耗尽与恢复、外部写入/清空、读/删抛错（fix2 P2-04） */
+function makeToggleBase(options) {
+  const opts = options || {};
+  const fs = createFakeStorage({ initial: opts.initial });
+  let failSet = !!opts.failSet;
+  let failGet = !!opts.failGet;
+  let failRemove = !!opts.failRemove;
+  let degraded = !!opts.degraded;
+  return {
+    data: fs.data,
+    calls: fs.calls,
+    getItem: function (k) { if (failGet) throw new Error('SecurityError: storage disabled'); return fs.getItem(k); },
+    setItem: function (k, v) { if (failSet) throw new Error('QuotaExceededError: full'); fs.setItem(k, v); },
+    removeItem: function (k) { if (failRemove) throw new Error('SecurityError: storage disabled'); fs.removeItem(k); },
+    isDegraded: function () { return degraded; },
+    raw: function (k) { return fs.raw(k); },
+    setRaw: function (k, v) { fs.setRaw(k, v); },              // 外部写入（另一标签页）
+    externalRemove: function (k) { fs.data.delete(k); },        // 外部清空（绕过 failRemove）
+    setFailSet: function (v) { failSet = !!v; },
+    setFailGet: function (v) { failGet = !!v; },
+    setFailRemove: function (v) { failRemove = !!v; },
+    setDegraded: function (v) { degraded = !!v; },
+  };
 }
 
 function classicBoardRaw() {
@@ -252,4 +278,97 @@ test('M3-04/TH-10 键约束：STORAGE_KEYS 仍恰两键；无 mm.v1.dino.*；新
   assert.ok(dexSrc.includes(DEX), 'dex.js 必须定义 mm.v1.dex');
   const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(indexSrc.includes('src/storage.js'), 'index.html 必须加载 storage.js');
+});
+
+
+test('M3-04 重定向写失败读回：setItem 抛错后 getItem 读回 mem（不返回 null，即使 base 为 null/旧值）；写恢复成功清 failed/mem；getItem 抛错回退 mem；isDegraded 透传不变', function () {
+  const base = makeToggleBase({ failSet: true, initial: { [CLASSIC]: classicBoardRaw() } });
+  const wrapper = createKeyRedirectStorage(base, ASSOC_MAP);
+
+  // ① 写失败 → mem 读回，不返回 null
+  wrapper.setItem(CLASSIC, '{"mem":1}');
+  assert.equal(base.raw(ASSOC), null, '写失败不落盘（assoc 键未写）');
+  assert.equal(wrapper.getItem(CLASSIC), '{"mem":1}', 'setItem 抛错后 getItem 必须读回刚写入的 mem 值（不返回 null）');
+  assert.equal(wrapper.getItem(CLASSIC), '{"mem":1}', '重复读回稳定');
+
+  // 写失败键 mem 优先：即使 base 有旧 assoc 值也不被覆盖
+  base.setRaw(ASSOC, '{"stale":0}');
+  assert.equal(wrapper.getItem(CLASSIC), '{"mem":1}', '写失败键读回以 mem 为准（不被 base 旧值覆盖）');
+
+  // ② 写恢复成功 → 清 failed/mem，以 base 为准；外部写入/清空可见（不复活旧 mem）
+  base.setFailSet(false);
+  wrapper.setItem(CLASSIC, '{"real":2}');
+  assert.equal(base.raw(ASSOC), '{"real":2}', '恢复后成功落盘');
+  assert.equal(wrapper.getItem(CLASSIC), '{"real":2}', '写成功后读 base 新值');
+  base.setRaw(ASSOC, '{"external":3}');
+  assert.equal(wrapper.getItem(CLASSIC), '{"external":3}', '写成功后外部写入可见（不复活 mem）');
+  base.externalRemove(ASSOC);
+  assert.equal(wrapper.getItem(CLASSIC), null, '写成功后外部清空可见（不复活 mem）');
+
+  // ③ base.getItem 抛错：failed 键回退 mem；无 mem 键 → null 不抛
+  base.setFailSet(true);
+  wrapper.setItem(CLASSIC, '{"mem":4}');
+  base.setFailGet(true);
+  assert.equal(wrapper.getItem(CLASSIC), '{"mem":4}', 'base.getItem 抛错回退 mem');
+  assert.equal(wrapper.getItem(CLASSIC), '{"mem":4}', 'failed 键后续读仍 mem');
+  assert.equal(wrapper.getItem(SETTINGS), null, 'base.getItem 抛错且无 mem → null 不抛');
+
+  // ④ isDegraded 透传不变（写失败/读抛错不影响）
+  assert.equal(wrapper.isDegraded(), false, 'isDegraded 透传 base=false');
+  base.setDegraded(true);
+  assert.equal(wrapper.isDegraded(), true, 'isDegraded 透传 base=true');
+  // base 不可用（缺 getItem/setItem/removeItem）→ 视为降级 true；仅缺 isDegraded 方法 → 视为未降级 false（透传约定：base 提供 isDegraded）
+  assert.equal(createKeyRedirectStorage(null, ASSOC_MAP).isDegraded(), true, 'base=null（不可用）→ true');
+  assert.equal(createKeyRedirectStorage({}, ASSOC_MAP).isDegraded(), true, 'base 缺存储方法（不可用）→ true');
+  const noIsDegraded = makeToggleBase();
+  delete noIsDegraded.isDegraded;
+  assert.equal(createKeyRedirectStorage(noIsDegraded, ASSOC_MAP).isDegraded(), false, 'base 缺 isDegraded 方法 → false（不误报降级）');
+  assert.equal(createKeyRedirectStorage(makeToggleBase({ degraded: true }), ASSOC_MAP).isDegraded(), true);
+});
+
+test('M3-04 重定向生命周期：setItem 成功/removeItem/外部写入/外部清空不复活旧值；写失败后 removeItem 读回 null；base.remove 抛错读回 null；未命中键透传', function () {
+  const base = makeToggleBase();
+  const wrapper = createKeyRedirectStorage(base, ASSOC_MAP);
+
+  // A. 写成功 → 外部写入/清空可见，不复活旧值
+  wrapper.setItem(CLASSIC, '{"v":1}');
+  assert.equal(base.raw(ASSOC), '{"v":1}');
+  base.setRaw(ASSOC, '{"v":2}');
+  assert.equal(wrapper.getItem(CLASSIC), '{"v":2}', '外部写入可见（不返回旧值）');
+  base.externalRemove(ASSOC);
+  assert.equal(wrapper.getItem(CLASSIC), null, '外部清空后不复活过期值');
+  assert.equal(base.raw(ASSOC), null);
+
+  // B. removeItem 清 base+mem；写失败后 removeItem → 读回 null（不复活 mem）
+  wrapper.setItem(CLASSIC, '{"v":3}');
+  wrapper.removeItem(CLASSIC);
+  assert.equal(base.raw(ASSOC), null);
+  assert.equal(wrapper.getItem(CLASSIC), null);
+  base.setFailSet(true);
+  wrapper.setItem(CLASSIC, '{"mem":4}');
+  assert.equal(wrapper.getItem(CLASSIC), '{"mem":4}', '写失败后 mem 可见');
+  wrapper.removeItem(CLASSIC);
+  assert.equal(wrapper.getItem(CLASSIC), null, '写失败后 removeItem 必须清 mem → 读回 null（不复活）');
+  assert.equal(base.raw(ASSOC), null, '写失败后 removeItem 也不产生 base 写入');
+
+  // C. base.removeItem 抛错：不抛；内存已清且标记 failed → 读回 null（不返回 base 旧值/不复活）
+  base.setFailSet(false);
+  wrapper.setItem(CLASSIC, '{"v":5}');
+  assert.equal(base.raw(ASSOC), '{"v":5}');
+  base.setFailRemove(true);
+  assert.doesNotThrow(function () { wrapper.removeItem(CLASSIC); }, 'base.removeItem 抛错时 removeItem 不得抛');
+  assert.equal(wrapper.getItem(CLASSIC), null, 'base.remove 抛错时读回 null，不复活旧值');
+  base.setFailRemove(false);
+  // 恢复：再次成功写入 → 正常读 base 新值
+  wrapper.setItem(CLASSIC, '{"v":6}');
+  assert.equal(wrapper.getItem(CLASSIC), '{"v":6}', 'remove 失败标记后成功写入恢复');
+  assert.equal(base.raw(ASSOC), '{"v":6}');
+
+  // D. 未命中键仍直通 base（写/读/删）
+  wrapper.setItem(SETTINGS, '{"muted":true}');
+  assert.equal(base.raw(SETTINGS), '{"muted":true}', 'settings 透传原键');
+  assert.equal(wrapper.getItem(SETTINGS), '{"muted":true}');
+  wrapper.removeItem(SETTINGS);
+  assert.equal(base.raw(SETTINGS), null);
+  assert.equal(wrapper.getItem(SETTINGS), null);
 });
