@@ -11,11 +11,17 @@
   'use strict';
   if (!Config) { throw new Error('[MM] RenderModel requires MM.Core.Config'); }
 
-  var SYMBOL_MAP = {};
-  Config.SYMBOLS.forEach(function (s) { SYMBOL_MAP[s.id] = s; });
+  var HINT_RULE = '恐龙和它的宝贝是一对';
+  var DEX_EMPTY_TEXT = '还没有发现恐龙，去翻翻蛋吧！';
+  var DEX_TOTAL = 18;
+  var MISMATCH_HINTS = {
+    classic: ['再试一次～', '差一点点！', '没关系，记住它们'],
+    assoc: ['它们不是一家的哦～', '再找找它的宝贝！', '没关系，记住位置']
+  };
 
-  function getSymbol(symbolId) {
-    return SYMBOL_MAP[symbolId] || { id: symbolId, emoji: '?', name: '未知' };
+  // 全域查表：face {id,name,glyph,speciesId,classic}；未知兜底非空 {id,name:'未知',glyph:{kind:'emoji',text:'?'},speciesId:null}
+  function getSymbol(id) {
+    return Config.getFace(id);
   }
 
   function clamp(min, value, max) {
@@ -40,7 +46,7 @@
     return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
   }
 
-  // render.md §4.2 布局算法（纯函数）：只算卡片边长，网格形状由 SPEC 固定
+  // 布局算法（纯函数）：只算卡片边长，网格形状由 SPEC 固定
   function computeLayout(input) {
     input = input || {};
     var viewport = input.viewport || { w: 360, h: 640 };
@@ -82,9 +88,73 @@
     };
   }
 
-  // 快照 + env → 视图模型（render.md §13.6）
+  // ---- 主题 / 模式辅助 ----
+  function normalizeMode(mode) {
+    return (mode === 'assoc' || mode === 'daily') ? mode : 'classic';
+  }
+
+  function relationPairOfFace(faceId) {
+    var pairs = Config.RELATION_PAIRS || [];
+    for (var i = 0; i < pairs.length; i += 1) {
+      if (pairs[i].faceIds[0] === faceId || pairs[i].faceIds[1] === faceId) { return pairs[i]; }
+    }
+    return null;
+  }
+
+  // 关联对的两种名字：{speciesName, relationName, relationFaceId, emoji, text:'霸王龙↔🥩肉排'}
+  function pairNames(pair) {
+    var species = Config.getSpecies(pair.speciesId);
+    var relFace = Config.getFace(pair.faceIds[1]);
+    var emoji = relFace.glyph && relFace.glyph.kind === 'emoji' ? relFace.glyph.text : '';
+    var speciesName = species ? species.name : '';
+    return {
+      speciesId: pair.speciesId,
+      speciesName: speciesName,
+      relationFaceId: pair.faceIds[1],
+      emoji: emoji,
+      relationName: relFace.name,
+      text: speciesName + '↔' + emoji + relFace.name
+    };
+  }
+
+  // M3 配对提示 VM：{expanded, rule, pairs[10]}（顺序=RELATION_PAIRS；不泄露牌位）
+  function buildHintViewModel(input) {
+    input = input || {};
+    return {
+      expanded: !!input.expanded,
+      rule: HINT_RULE,
+      pairs: (Config.RELATION_PAIRS || []).map(pairNames)
+    };
+  }
+
+  function emptyHint() { return { expanded: false, rule: '', pairs: [] }; }
+
+  // 卡片 aria（经典/环境：已配对/已翻开/未翻开；关联：已配对，<物种>和<关联面>）
+  function cardAriaLabel(card, face, mode) {
+    if (card.matched) {
+      if (mode === 'assoc') {
+        var pair = relationPairOfFace(card.symbolId);
+        if (pair) {
+          var names = pairNames(pair);
+          return '已配对，' + names.speciesName + '和' + names.relationName;
+        }
+      }
+      return '已配对，' + face.name;
+    }
+    if (card.faceUp) { return '已翻开，' + face.name; }
+    return '未翻开的恐龙蛋';
+  }
+
+  function difficultyLabelFor(mode, diff) {
+    if (mode === 'assoc') { return '关联配对 · ' + diff.name; }
+    if (mode === 'daily') { return '今日挑战 · 普通'; }
+    return diff.name;
+  }
+
+  // 快照 + env → 视图模型
   function buildViewModel(snapshot, env) {
     env = env || {};
+    var mode = normalizeMode(snapshot.mode);
     var diff = Config.getDifficulty(snapshot.difficultyId) || Config.DIFFICULTIES.easy;
     var layout = computeLayout({
       viewport: env.viewport,
@@ -94,12 +164,9 @@
       limits: env.limits
     });
 
-    var cards = snapshot.cards.map(function (card, index) {
-      var sym = getSymbol(card.symbolId);
-      var ariaLabel;
-      if (card.matched) { ariaLabel = '已配对，' + sym.name; }
-      else if (card.faceUp) { ariaLabel = '已翻开，' + sym.name; }
-      else { ariaLabel = '未翻开的卡片'; }
+    var cards = (snapshot.cards || []).map(function (card, index) {
+      var face = getSymbol(card.symbolId);
+      var isEmoji = face.glyph.kind === 'emoji';
       return {
         id: card.id,
         index: index,
@@ -107,9 +174,10 @@
         matched: card.matched,
         disabled: card.matched || snapshot.phase === 'locked',
         symbolId: card.symbolId,
-        emoji: sym.emoji,
-        name: sym.name,
-        ariaLabel: ariaLabel,
+        glyph: face.glyph,
+        emoji: isEmoji ? face.glyph.text : '',
+        name: face.name,
+        ariaLabel: cardAriaLabel(card, face, mode),
         ariaPressed: card.faceUp,
         tabIndex: 0,
         labeled: layout.cardSize >= 64
@@ -121,11 +189,24 @@
     else if (snapshot.state === 'result') { overlay = 'result'; }
     else if (snapshot.state === 'leaderboard') { overlay = 'leaderboard'; }
 
+    var hint = emptyHint();
+    var relationHint = '';
+    if (mode === 'assoc') {
+      var hintVm = buildHintViewModel({ expanded: false });
+      relationHint = hintVm.pairs.map(function (p) { return p.text; }).join(' · ');
+      hint = {
+        expanded: snapshot.state === 'playing' && env.hintExpanded === true,
+        rule: hintVm.rule,
+        pairs: hintVm.pairs
+      };
+    }
+
     return {
       screen: snapshot.state,
+      mode: mode,
       layout: layout,
       hud: {
-        difficultyLabel: diff.name,
+        difficultyLabel: difficultyLabelFor(mode, diff),
         score: snapshot.score,
         combo: snapshot.combo,
         moves: snapshot.moves,
@@ -136,8 +217,165 @@
       },
       cards: cards,
       overlay: overlay,
+      hint: hint,
+      relationHint: relationHint,
       liveText: env.liveText || ''
     };
+  }
+
+  // ---- 图鉴 VM（M1；顺序=SPECIES；未发现不泄露 name/fact/partner） ----
+  function isPlainObject(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  function isPosInt(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 1; }
+
+  function partnerOfSpecies(speciesId) {
+    var pairs = Config.RELATION_PAIRS || [];
+    for (var i = 0; i < pairs.length; i += 1) {
+      if (pairs[i].speciesId === speciesId) {
+        var relFace = Config.getFace(pairs[i].faceIds[1]);
+        return { faceId: pairs[i].faceIds[1], emoji: relFace.glyph.text, name: relFace.name };
+      }
+    }
+    return null;
+  }
+
+  function buildDexViewModel(dexState) {
+    var disc = (isPlainObject(dexState) && isPlainObject(dexState.discovered)) ? dexState.discovered : {};
+    var found = 0;
+    var entries = Config.SPECIES.map(function (s) {
+      var face = Config.getFace(s.id);
+      var raw = disc[s.id];
+      var unlocked = isPlainObject(raw) && isPosInt(raw.count);
+      var count = unlocked ? raw.count : 0;
+      if (unlocked) { found += 1; }
+      return {
+        id: s.id,
+        unlocked: unlocked,
+        name: unlocked ? s.name : '???',
+        glyph: unlocked ? face.glyph : { kind: 'emoji', text: '?' },
+        count: count,
+        fact: unlocked ? s.fact : '',
+        partner: unlocked ? partnerOfSpecies(s.id) : null
+      };
+    });
+    return {
+      found: found,
+      total: DEX_TOTAL,
+      countText: '已发现 ' + found + ' / ' + DEX_TOTAL,
+      entries: entries,
+      emptyText: DEX_EMPTY_TEXT,
+      allFound: found === DEX_TOTAL
+    };
+  }
+
+  // ---- modal 协调：confirm > dex > hint ----
+  function resolveModal(input) {
+    input = input || {};
+    if (input.confirmOpen) { return 'confirm'; }
+    if (input.dexOpen) { return 'dex'; }
+    if (input.hintOpen) { return 'hint'; }
+    return null;
+  }
+
+  // ---- 文案 / 播报纯函数（SPEC §2.4；首次发现合并追加、连击≥2 后缀） ----
+  function buildMatchAnnouncement(input) {
+    input = input || {};
+    var mode = normalizeMode(input.mode);
+    var scoreDelta = input.scoreDelta != null ? input.scoreDelta : 0;
+    var combo = input.combo != null ? input.combo : 0;
+    var text;
+    if (mode === 'assoc') {
+      text = '配对成功，' + (input.speciesName || '') + '和' + (input.relationName || '') + '是一对，加 ' + scoreDelta + ' 分';
+    } else {
+      text = '配对成功，加 ' + scoreDelta + ' 分';
+    }
+    if (combo >= 2) { text += '，连击 ' + combo; }
+    var names = [];
+    if (Array.isArray(input.newlyUnlocked)) {
+      names = input.newlyUnlocked.filter(function (n) { return typeof n === 'string' && n; });
+    } else if (typeof input.newlyUnlocked === 'string' && input.newlyUnlocked) {
+      names = [input.newlyUnlocked];
+    }
+    if (names.length) { text += '，发现新恐龙：' + names.join('、') + '！'; }
+    return text;
+  }
+
+  function buildWinAnnouncement(input) {
+    input = input || {};
+    var mode = normalizeMode(input.mode);
+    var stars = input.stars != null ? input.stars : 1;
+    var score = input.score != null ? input.score : 0;
+    if (mode === 'daily') { return '今日挑战完成，' + stars + ' 星，' + score + ' 分'; }
+    return (input.isNewRecord ? '新纪录！' : '') + '本局完成，' + stars + ' 星，' + score + ' 分';
+  }
+
+  function buildFlipAnnouncement(name) { return '翻开' + (name == null ? '' : name); }
+
+  function getMismatchHints(mode) {
+    return (normalizeMode(mode) === 'assoc' ? MISMATCH_HINTS.assoc : MISMATCH_HINTS.classic).slice();
+  }
+
+  function buildMismatchHint(mode, index) {
+    var list = getMismatchHints(mode);
+    var i = Number(index);
+    if (!isFinite(i)) { i = 0; }
+    i = Math.abs(Math.floor(i)) % list.length;
+    return list[i];
+  }
+
+  function buildMismatchAnnouncement(mode) {
+    return normalizeMode(mode) === 'assoc' ? '两张不是一对，再试一次' : '两张不一样，再试一次';
+  }
+
+  function buildStartAnnouncement(mode) {
+    var m = normalizeMode(mode);
+    if (m === 'assoc') { return '关联配对开始，恐龙和它的宝贝是一对'; }
+    if (m === 'daily') { return '今日挑战开始，翻开两张一样的恐龙吧'; }
+    return '';
+  }
+
+  function buildDexAnnouncement(kind, found) {
+    if (kind === 'open') {
+      var n = Number(found);
+      if (!isFinite(n) || n < 0) { n = 0; }
+      return '图鉴，已发现 ' + Math.floor(n) + ' / ' + DEX_TOTAL;
+    }
+    if (kind === 'close') { return '已关闭图鉴'; }
+    if (kind === 'clear') { return '图鉴已清空'; }
+    return '';
+  }
+
+  function buildHintAnnouncement(kind) {
+    if (kind === 'open') { return '已展开配对提示'; }
+    if (kind === 'close') { return '已收起配对提示'; }
+    return '';
+  }
+
+  function buildHatchSummary(names) {
+    if (!Array.isArray(names)) { return ''; }
+    var valid = names.filter(function (n) { return typeof n === 'string' && n; });
+    if (!valid.length) { return ''; }
+    return '本局新发现：' + valid.join('、');
+  }
+
+  function buildDailySummary(input) {
+    input = input || {};
+    if (input.isNewBest) { return '刷新今日最佳！'; }
+    var best = input.bestScore != null ? input.bestScore : 0;
+    return '今日最佳：' + best + ' 分';
+  }
+
+  function buildEmptyLeaderboardText(mode) {
+    return normalizeMode(mode) === 'assoc'
+      ? '关联配对还没有记录，快来试试吧！'
+      : '还没有小恐龙留下记录，快来挑战吧！';
+  }
+
+  function buildClearBoardConfirm(mode, diffName) {
+    var name = diffName == null ? '' : diffName;
+    if (normalizeMode(mode) === 'assoc') {
+      return '仅清空「关联配对 · ' + name + '」的记录吗？经典榜和其他记录不受影响。';
+    }
+    return '仅清空「' + name + '」的记录吗？其他难度不受影响。';
   }
 
   return {
@@ -145,6 +383,22 @@
     buildViewModel: buildViewModel,
     formatTime: formatTime,
     formatDate: formatDate,
-    getSymbol: getSymbol
+    getSymbol: getSymbol,
+    buildDexViewModel: buildDexViewModel,
+    buildHintViewModel: buildHintViewModel,
+    resolveModal: resolveModal,
+    buildMatchAnnouncement: buildMatchAnnouncement,
+    buildWinAnnouncement: buildWinAnnouncement,
+    buildFlipAnnouncement: buildFlipAnnouncement,
+    getMismatchHints: getMismatchHints,
+    buildMismatchHint: buildMismatchHint,
+    buildMismatchAnnouncement: buildMismatchAnnouncement,
+    buildStartAnnouncement: buildStartAnnouncement,
+    buildDexAnnouncement: buildDexAnnouncement,
+    buildHintAnnouncement: buildHintAnnouncement,
+    buildHatchSummary: buildHatchSummary,
+    buildDailySummary: buildDailySummary,
+    buildEmptyLeaderboardText: buildEmptyLeaderboardText,
+    buildClearBoardConfirm: buildClearBoardConfirm
   };
 });

@@ -134,6 +134,20 @@ test('AC-57 Node 无 DOM 可加载：core 全部模块 require 成功且导出�
   assert.equal(typeof core.settings.createSettings, 'function');
   assert.equal(typeof core.timer.createTimer, 'function');
   assert.equal(typeof core.game.createGame, 'function');
+  // v2 新增 core 模块（REG-02 工程白名单：AC-57 扩展，旧 8 模块断言不放宽）
+  assert.equal(typeof core.catalog.getFace, 'function');
+  assert.equal(typeof core.catalog.getSpecies, 'function');
+  assert.equal(typeof core.catalog.speciesIdsForCards, 'function');
+  assert.equal(Array.isArray(core.catalog.SPECIES), true);
+  assert.equal(core.catalog.SPECIES.length, 18);
+  assert.equal(typeof core.catalog.FACES, 'object');
+  assert.equal(Object.keys(core.catalog.FACES).length, 28);
+  assert.equal(Array.isArray(core.catalog.CLASSIC_SYMBOLS), true);
+  assert.equal(core.catalog.CLASSIC_SYMBOLS.length, 24);
+  assert.equal(Array.isArray(core.catalog.RELATION_PAIRS), true);
+  assert.equal(core.catalog.RELATION_PAIRS.length, 10);
+  assert.equal(typeof core.eventBus.createEventBus, 'function');
+  assert.equal(typeof core.dex.createDex, 'function');
   assert.ok(core.config.DIFFICULTIES && core.config.SYMBOLS && core.config.CONSTANTS);
 });
 
@@ -198,7 +212,7 @@ const SECURITY_RULES = [
   { pattern: /\bfetch\s*\(/, name: 'fetch(' },
   { pattern: /\bXMLHttpRequest\b/, name: 'XMLHttpRequest' },
   { pattern: /\bimport\s*\(/, name: 'import(' },
-  { pattern: /https?:\/\//, name: '外部 URL（http/https）', allow: /https?:\/\/www\.w3\.org\// },
+  { pattern: /https?:\/\/[^\s"'<>)]+/, name: '外部 URL（http/https）', allow: /^https?:\/\/www\.w3\.org\// },
   { pattern: /type\s*=\s*["']module["']/, name: 'type="module"' },
 ];
 

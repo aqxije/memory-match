@@ -98,7 +98,14 @@ test('AC-14 符号池为 24 个且 id 唯一（SPEC §6.3）', function () {
   for (const symbol of pool) {
     assert.equal(typeof symbol.id, 'string');
     assert.ok(symbol.id.length > 0);
-    assert.ok(typeof symbol.emoji === 'string' && symbol.emoji.length > 0, symbol.id + ' 缺少 emoji');
+    // v2：经典池 24 = 18 恐龙（SVG）+ 6 环境（emoji）；断言语义由 emoji 改为 glyph 非空
+    assert.ok(symbol.glyph && typeof symbol.glyph === 'object', symbol.id + ' 缺少 glyph');
+    if (symbol.glyph.kind === 'svg') {
+      assert.ok(typeof symbol.glyph.ref === 'string' && symbol.glyph.ref.length > 0, symbol.id + ' 缺少 svg ref');
+    } else {
+      assert.equal(symbol.glyph.kind, 'emoji', symbol.id + ' glyph.kind 必须为 svg/emoji');
+      assert.ok(typeof symbol.glyph.text === 'string' && symbol.glyph.text.length > 0, symbol.id + ' 缺少 emoji text');
+    }
     assert.ok(typeof symbol.name === 'string' && symbol.name.length > 0, symbol.id + ' 缺少中文名');
   }
 });

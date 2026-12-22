@@ -111,6 +111,9 @@
       } else if (name === 'win') {
         var notes = [523.25, 659.25, 783.99, 1046.5];
         for (var i = 0; i < notes.length; i += 1) { voice(notes[i], t + i * 0.12, 0.15, 0.16, 'triangle'); }
+      } else if (name === 'hatch') {
+        voice(783.99, t, 0.09, 0.12, 'sine');
+        voice(1046.5, t + 0.09, 0.14, 0.13, 'triangle');
       } else if (name === 'button') {
         voice(660, t, 0.04, 0.06, 'triangle');
       }

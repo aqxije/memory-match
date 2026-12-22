@@ -1,14 +1,15 @@
-/* MM · 难度表 / 符号池 / 常量（UMD，纯数据，无 DOM） */
+/* MM · 难度表 / 符号池 / 常量（UMD，纯数据，无 DOM；符号/内容来自 catalog） */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory();
+    module.exports = factory(require('./catalog.js'));
   } else {
     root.MM = root.MM || {};
     root.MM.Core = root.MM.Core || {};
-    root.MM.Core.Config = factory();
+    root.MM.Core.Config = factory(root.MM.Core.Catalog);
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Catalog) {
   'use strict';
+  if (!Catalog) { throw new Error('[MM] Config requires MM.Core.Catalog'); }
 
   var CONSTANTS = {
     MISMATCH_HOLD_MS: 800,
@@ -21,34 +22,6 @@
     STORAGE_VERSION: 1,
     STORAGE_KEYS: { leaderboard: 'mm.v1.leaderboard', settings: 'mm.v1.settings' }
   };
-
-  // 24 个儿童易识别符号；id 为唯一来源，emoji/中文名只在此维护（logic.md §5.2）
-  var SYMBOLS = [
-    { id: 'apple', emoji: '🍎', name: '苹果' },
-    { id: 'banana', emoji: '🍌', name: '香蕉' },
-    { id: 'grape', emoji: '🍇', name: '葡萄' },
-    { id: 'strawberry', emoji: '🍓', name: '草莓' },
-    { id: 'orange', emoji: '🍊', name: '橘子' },
-    { id: 'watermelon', emoji: '🍉', name: '西瓜' },
-    { id: 'carrot', emoji: '🥕', name: '胡萝卜' },
-    { id: 'corn', emoji: '🌽', name: '玉米' },
-    { id: 'dog', emoji: '🐶', name: '小狗' },
-    { id: 'cat', emoji: '🐱', name: '小猫' },
-    { id: 'rabbit', emoji: '🐰', name: '小兔' },
-    { id: 'panda', emoji: '🐼', name: '熊猫' },
-    { id: 'fox', emoji: '🦊', name: '狐狸' },
-    { id: 'frog', emoji: '🐸', name: '青蛙' },
-    { id: 'monkey', emoji: '🐵', name: '猴子' },
-    { id: 'lion', emoji: '🦁', name: '狮子' },
-    { id: 'star', emoji: '⭐', name: '星星' },
-    { id: 'moon', emoji: '🌙', name: '月亮' },
-    { id: 'sun', emoji: '☀️', name: '太阳' },
-    { id: 'rainbow', emoji: '🌈', name: '彩虹' },
-    { id: 'balloon', emoji: '🎈', name: '气球' },
-    { id: 'gift', emoji: '🎁', name: '礼物' },
-    { id: 'car', emoji: '🚗', name: '汽车' },
-    { id: 'fish', emoji: '🐟', name: '小鱼' }
-  ];
 
   // SPEC §6.2 权威网格；阈值由公式推导（ceil(pairs*1.5) / ceil(pairs*2.5) / pairs*10s / pairs*20s）
   var LAYOUTS = [
@@ -84,7 +57,13 @@
 
   return {
     CONSTANTS: CONSTANTS,
-    SYMBOLS: SYMBOLS,
+    // 经典 24 池 = Catalog.CLASSIC_SYMBOLS（严格同一引用；AC-14 的 24 计数/18 互异保持）
+    SYMBOLS: Catalog.CLASSIC_SYMBOLS,
+    FACES: Catalog.FACES,
+    SPECIES: Catalog.SPECIES,
+    RELATION_PAIRS: Catalog.RELATION_PAIRS,
+    getFace: Catalog.getFace,
+    getSpecies: Catalog.getSpecies,
     DIFFICULTIES: DIFFICULTIES,
     DIFFICULTY_IDS: DIFFICULTY_IDS,
     getDifficulty: getDifficulty

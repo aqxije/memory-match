@@ -4,52 +4,78 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="记忆翻牌配对：适合小朋友的专注力小游戏，零依赖、离线可玩。">
-  <title>记忆翻牌 · 配对记忆小游戏</title>
+  <meta name="description" content="恐龙翻翻乐：和 18 种恐龙一起玩的记忆配对小游戏，翻开恐龙蛋、收集图鉴，离线可玩。">
+  <title>恐龙翻翻乐 · 恐龙蛋配对记忆小游戏</title>
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/layout.css">
   <link rel="stylesheet" href="styles/components.css">
   <link rel="stylesheet" href="styles/motion.css">
 </head>
 <body>
+<!-- SPRITE:START（T7 门禁通过；18 只恐龙 + 吉祥物「角角」；viewBox 0 0 64 64；aria-hidden；无 script/foreignObject/外部 href） -->
+<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+<symbol id="dino-trex" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M31 37 C22 33 11 34 4 40 C8 46 18 50 30 48 Z" fill="#D9583B"/><path d="M26 45 C24 49 23 52 24 55 C27 57 32 57 35 55 L36 46 Z" fill="#B4442C"/><path d="M28 34 C34 29 44 30 48 36 C51 42 49 49 43 52 C36 54 29 51 27 44 Z" fill="#D9583B"/><path d="M31 44 C28 47 27 51 28 54 C30 56 36 57 43 56 C44 53 43 49 41 46 C38 43 34 43 31 44 Z" fill="#D9583B"/><path d="M46 37 C50 37 52 38 53 40 L55 42" fill="none" stroke-width="2.8"/><path d="M55 42 l3 1 M55 42 l1.5 3.2" fill="none" stroke-width="2.6"/><path d="M35 25 C35 17 41 12 47 12 C52 12 56 13 58 16 C61 18 62 22 61 25 C60 29 57 32 52 32 L44 33 C39 33 36 30 35 25 Z" fill="#D9583B"/><path d="M44 26.8 C49 28.8 54 28.8 59.5 26" fill="none" stroke-width="2.4"/><path d="M50.5 27.8 L52 31.2 L53.6 27.9 Z" fill="#FFF7E6" stroke-width="1.8"/><path d="M54.6 28 L56 30.8 L57.6 27.6 Z" fill="#FFF7E6" stroke-width="1.8"/><circle cx="48.5" cy="19.8" r="3.1" fill="#FFFFFF" stroke-width="2"/><circle cx="49.3" cy="20.2" r="1.6" fill="#3D3A4B" stroke="none"/><circle cx="49.9" cy="19.2" r="0.75" fill="#FFFFFF" stroke="none"/><circle cx="57.6" cy="19.5" r="1" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-triceratops" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M19 42 C12 40 6 42 3 46 C7 50 14 51 21 49 Z" fill="#D97A1E"/><path d="M23 46 L22 54 C22 56 27 56 28 54 L29 46 Z" fill="#B25F12"/><path d="M41 46 L41 54 C41 56 47 56 47 54 L47 46 Z" fill="#B25F12"/><path d="M15 43 C15 35 23 32 33 32 C42 32 48 36 49 42 C50 48 45 52 37 53 C28 54 18 52 15 48 Z" fill="#D97A1E"/><path d="M17 45 L16 54 C16 56 21 56 23 54 L24 46 Z" fill="#D97A1E"/><path d="M35 46 L34 54 C34 56 40 56 41 54 L42 46 Z" fill="#D97A1E"/><path d="M42 32 C33 30 29 21 33 14 C37 7 47 6 54 9 C60 12 62 20 59 27 C57 31 53 34 48 35 Z" fill="#FFD166"/><circle cx="39" cy="19.5" r="2" fill="#FF8FA3" stroke="none"/><circle cx="43.5" cy="12" r="1.8" fill="#FF8FA3" stroke="none"/><circle cx="51.5" cy="11.5" r="1.8" fill="#FF8FA3" stroke="none"/><path d="M45 28 C47 22 55 20 59 23 C62 26 63 30 61 34 C59 38 55 40 50 39 C45 38 43 33 45 28 Z" fill="#D97A1E"/><path d="M47 23 L44 10 L52 22 Z" fill="#FFF3D6"/><path d="M53 22.5 L55 8 L58.5 22.5 Z" fill="#FFF3D6"/><path d="M57 24 L62 15 L61 26 Z" fill="#FFF3D6"/><path d="M53 35.5 C56 36.6 59 36 61 34.5" fill="none" stroke-width="2.4"/><circle cx="53.5" cy="28.5" r="3.1" fill="#FFFFFF" stroke-width="2"/><circle cx="54.3" cy="28.9" r="1.6" fill="#3D3A4B" stroke="none"/><circle cx="54.9" cy="27.9" r="0.75" fill="#FFFFFF" stroke="none"/></g></symbol>
+<symbol id="dino-stego" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M17 41 C12 42 8 44 5 47 C9 50 14 51 19 50 Z" fill="#4AA347"/><path d="M8 45 L3.5 35.5 L12.5 42.5 Z" fill="#FFF3D6"/><path d="M6.5 48.5 L4 55 L13 51 Z" fill="#FFF3D6"/><path d="M22 46 L21 54 C21 56 27 56 28 54 L29 46 Z" fill="#33802F"/><path d="M40 46 L40 54 C40 56 46 56 47 54 L47 46 Z" fill="#33802F"/><path d="M17.5 38 L20 25 L25 35 Z" fill="#FFD166"/><path d="M23 35 L27 21 L32 33 Z" fill="#FFD166"/><path d="M29 33 L34 19 L39 32 Z" fill="#FFD166"/><path d="M36 32 L41 20 L45 34 Z" fill="#FFD166"/><path d="M15 43 C17 35 26 32 35 32 C43 32 48 36 49 42 C50 48 45 52 37 53 C28 54 18 51 15 47 Z" fill="#4AA347"/><path d="M16 46 L15 54 C15 56 21 56 23 54 L24 46 Z" fill="#4AA347"/><path d="M34 46 L33 54 C33 56 39 56 41 54 L42 46 Z" fill="#4AA347"/><path d="M49 27 C52 22 58 21 60 25 C62 28 61 33 58 35 C54 37 49 35 47 32 Z" fill="#4AA347"/><path d="M54 34 C56 34.8 58 34.5 60 33" fill="none" stroke-width="2.2"/><circle cx="55" cy="29" r="2.8" fill="#FFFFFF" stroke-width="2"/><circle cx="55.7" cy="29.4" r="1.5" fill="#3D3A4B" stroke="none"/><circle cx="56.2" cy="28.5" r="0.7" fill="#FFFFFF" stroke="none"/><circle cx="59" cy="28.3" r="0.9" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-brachio" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M15 41 C9 43 5 46 3 50 C6 53 12 53 18 50 Z" fill="#3E8FD4"/><path d="M21 47 L20 54 C20 56 26 56 27 54 L28 47 Z" fill="#2C74B5"/><path d="M38 47 L38 54 C38 56 44 56 45 54 L45 47 Z" fill="#2C74B5"/><path d="M31 40 C30 29 35 17 43 11 C46 8 51 8 53 11 C55 14 53 17 50 18 C45 23 43 31 43 40 Z" fill="#3E8FD4"/><path d="M14 44 C14 37 22 33 31 34 C40 35 46 39 46 45 C46 50 40 53 32 54 C23 54 15 51 14 47 Z" fill="#3E8FD4"/><path d="M15 47 L14 54 C14 56 20 56 22 54 L23 47 Z" fill="#3E8FD4"/><path d="M33 47 L32 54 C32 56 38 56 40 54 L41 47 Z" fill="#3E8FD4"/><circle cx="24" cy="40.5" r="2.3" fill="#DDF2FF" stroke="none"/><circle cx="32" cy="38.5" r="2" fill="#DDF2FF" stroke="none"/><circle cx="29" cy="46" r="1.9" fill="#DDF2FF" stroke="none"/><path d="M44 11 C46 6 53 4 58 6 C62 8 63 12 61 15 C58 18 52 19 47 17 C44 16 43 13 44 11 Z" fill="#3E8FD4"/><path d="M54 15.2 C56.5 16.2 59 15.8 61 14.2" fill="none" stroke-width="2.2"/><circle cx="53" cy="9.6" r="2.8" fill="#FFFFFF" stroke-width="2"/><circle cx="53.7" cy="10" r="1.5" fill="#3D3A4B" stroke="none"/><circle cx="54.2" cy="9.1" r="0.7" fill="#FFFFFF" stroke="none"/><circle cx="58.5" cy="9.5" r="0.9" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-ankylo" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M20 42 C15 43 11 45 9 48 C11 51 16 52 21 51 Z" fill="#B9822B"/><circle cx="8.5" cy="47" r="5.6" fill="#7E5A1C"/><circle cx="6.3" cy="45.3" r="1.3" fill="#FFF3D6" stroke="none"/><circle cx="10.6" cy="48.2" r="1.3" fill="#FFF3D6" stroke="none"/><path d="M24 47 L23 54 C23 56 29 56 30 54 L31 47 Z" fill="#8F6418"/><path d="M42 47 L42 54 C42 56 48 56 49 54 L49 47 Z" fill="#8F6418"/><circle cx="24" cy="35" r="5" fill="#96691A"/><circle cx="32" cy="33" r="5.5" fill="#96691A"/><circle cx="41" cy="34" r="5" fill="#96691A"/><circle cx="48" cy="37" r="4.2" fill="#96691A"/><path d="M17 44 C18 36 26 32 35 32 C44 32 50 36 51 42 C52 48 47 53 39 54 C30 55 19 52 17 47 Z" fill="#B9822B"/><path d="M18 47 L17 54 C17 56 23 56 25 54 L26 47 Z" fill="#B9822B"/><path d="M36 47 L35 54 C35 56 41 56 43 54 L44 47 Z" fill="#B9822B"/><path d="M49 32 L43 28 L48 35 Z" fill="#FFF3D6"/><path d="M50 33 C53 29 59 29 61 33 C63 36 62 41 58 43 C54 45 50 43 48 40 Z" fill="#B9822B"/><path d="M55 41 C57 41.8 59 41.4 61 40" fill="none" stroke-width="2.2"/><circle cx="55.5" cy="35" r="2.8" fill="#FFFFFF" stroke-width="2"/><circle cx="56.2" cy="35.4" r="1.5" fill="#3D3A4B" stroke="none"/><circle cx="56.7" cy="34.5" r="0.7" fill="#FFFFFF" stroke="none"/><circle cx="59.5" cy="34.5" r="0.9" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-para" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M27 37 C18 32 8 33 4 38 C8 43 17 47 27 47 Z" fill="#9B7FD4"/><path d="M24 46 C22 49 22 53 24 55 C27 57 32 57 34 55 L35 46 Z" fill="#7E63B8"/><path d="M38 36 C40 29 44 23 50 20 L55 26 C51 29 47 33 46 38 Z" fill="#9B7FD4"/><path d="M24 36 C28 30 40 29 46 34 C50 38 49 46 44 50 C37 54 28 52 24 46 Z" fill="#9B7FD4"/><path d="M29 44 C27 48 27 52 29 55 C32 57 39 57 42 55 C43 51 42 47 40 44 C37 42 32 42 29 44 Z" fill="#9B7FD4"/><path d="M45 39 C48 39 50 40 51 42" fill="none" stroke-width="2.8"/><path d="M51 42 l3 1 M51 42 l1.5 3.2" fill="none" stroke-width="2.6"/><path d="M48 22 C50 17 56 15 60 18 C63 20 63 25 60 28 C57 31 51 31 48 28 C46 26 46 24 48 22 Z" fill="#9B7FD4"/><path d="M54 19 C49 10 40 6 28 7 C25 7.5 24 10.5 27 12 C35 13 43 17 49 23 Z" fill="#FFB86B"/><path d="M54 28.5 C57 29.5 60 28.5 61.5 26.5" fill="none" stroke-width="2.2"/><circle cx="54" cy="23.5" r="3" fill="#FFFFFF" stroke-width="2"/><circle cx="54.7" cy="23.9" r="1.55" fill="#3D3A4B" stroke="none"/><circle cx="55.3" cy="22.9" r="0.72" fill="#FFFFFF" stroke="none"/><circle cx="59.4" cy="22.4" r="0.9" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-raptor" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M26 37 C18 33 10 31 5 31 C5 36 10 43 22 47 Z" fill="#2A9D8F"/><path d="M9 31 L2 25 L10 28.5 Z" fill="#FFD166"/><path d="M8 35 L1.5 38 L9 39 Z" fill="#FFD166"/><path d="M36 42 C40 43 43 46 44 49 C43 52 40 53 38 52 L34 47 Z" fill="#1F7F74"/><path d="M44 49 C48 48 51 44 51 40 C52.5 44 51 49 47 52 C46 53 44 52 43 51 Z" fill="#FFF3D6"/><path d="M24 34 C28 27 39 26 45 31 C49 35 48 42 43 46 C36 49 27 47 24 41 Z" fill="#2A9D8F"/><path d="M29 43 C26 46 25 50 26 53 C28 56 35 57 41 56 C42 52 41 48 39 45 C36 42 32 42 29 43 Z" fill="#2A9D8F"/><path d="M43 35 C47 33 51 34 53 37 C51 40 46 40 43 38 Z" fill="#FFD166"/><path d="M52 36 l4 -1 M53 38 l4 1" fill="none" stroke-width="2.2"/><path d="M46 24 C48 18 55 16 60 19 C63 22 62 27 59 30 C56 33 50 33 46 30 C44 28 44 26 46 24 Z" fill="#2A9D8F"/><path d="M48 20 L42 11 L50 16 Z" fill="#FFD166"/><path d="M51 17 L48 7 L54 14 Z" fill="#FFD166"/><path d="M52 28 C55 29.5 58 29 61 27" fill="none" stroke-width="2.2"/><circle cx="54" cy="23.5" r="2.9" fill="#FFFFFF" stroke-width="2"/><circle cx="54.7" cy="23.9" r="1.5" fill="#3D3A4B" stroke="none"/><circle cx="55.2" cy="22.9" r="0.7" fill="#FFFFFF" stroke="none"/><circle cx="59" cy="22.6" r="0.9" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-pachy" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M27 38 C18 35 9 36 4 41 C8 47 17 51 28 49 Z" fill="#E05F96"/><path d="M25 45 C23 49 23 52 24 55 C27 57 32 57 35 55 L36 46 Z" fill="#B84574"/><path d="M24 36 C28 30 41 29 47 34 C51 39 50 47 45 51 C38 54 28 52 24 46 Z" fill="#E05F96"/><path d="M30 44 C28 48 28 52 30 55 C33 57 40 57 43 55 C44 51 43 47 41 44 C38 42 33 42 30 44 Z" fill="#E05F96"/><path d="M44 38 C48 38 50 39 52 41" fill="none" stroke-width="2.8"/><path d="M52 41 l3 1 M52 41 l1.5 3.2" fill="none" stroke-width="2.6"/><path d="M45 28 C45 19 50 11 56 11 C61 11 62 16 61 21 C60 27 57 33 52 35 C47 36 45 33 45 28 Z" fill="#E05F96"/><path d="M47 21 C47 12 53 7 58 8 C62 9 62 15 59 20 C56 23 51 23 47 21 Z" fill="#FFD1DC"/><circle cx="46.8" cy="18.6" r="2.2" fill="#FFF3D6" stroke-width="2.2"/><circle cx="49.2" cy="11.6" r="2.2" fill="#FFF3D6" stroke-width="2.2"/><circle cx="54.5" cy="7.8" r="2.2" fill="#FFF3D6" stroke-width="2.2"/><path d="M53 31 C56 32.2 59 31.6 61 29.6" fill="none" stroke-width="2.4"/><circle cx="54" cy="25.5" r="3" fill="#FFFFFF" stroke-width="2"/><circle cx="54.7" cy="25.9" r="1.55" fill="#3D3A4B" stroke="none"/><circle cx="55.3" cy="24.9" r="0.72" fill="#FFFFFF" stroke="none"/><circle cx="59.5" cy="25.2" r="0.9" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-maiasaura" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M22 43 C14 41 8 43 4 47 C8 52 15 53 23 51 Z" fill="#E66B62"/><path d="M24 47 L23 54 C23 56 29 56 30 54 L31 47 Z" fill="#C2524A"/><path d="M41 47 L41 54 C41 56 47 56 48 54 L48 47 Z" fill="#C2524A"/><path d="M42 39 C43 31 47 24 53 20 L59 25 C54 29 50 34 49 41 Z" fill="#E66B62"/><path d="M18 44 C18 37 26 33 35 34 C43 35 48 39 49 45 C49 50 43 53 35 54 C26 55 18 52 18 47 Z" fill="#E66B62"/><path d="M19 47 L18 54 C18 56 24 56 26 54 L27 47 Z" fill="#E66B62"/><path d="M37 47 L36 54 C36 56 42 56 44 54 L45 47 Z" fill="#E66B62"/><path d="M45 39 C48 39 50 40 52 42" fill="none" stroke-width="2.8"/><path d="M52 42 l3 1 M52 42 l1.5 3.2" fill="none" stroke-width="2.6"/><path d="M48 23 C50 17 55 15 59 17 C62 19 62 24 59 28 C56 32 51 32 48 29 C46 27 46 25 48 23 Z" fill="#E66B62"/><path d="M56 26 C59 25 62 26.5 62 29 C60 31.5 56 31 53.5 29 Z" fill="#FFD166"/><path d="M56 28.6 C58 29.4 60 29.2 61 28.2" fill="none" stroke-width="2"/><circle cx="53.5" cy="23" r="2.9" fill="#FFFFFF" stroke-width="2"/><circle cx="54.2" cy="23.4" r="1.5" fill="#3D3A4B" stroke="none"/><circle cx="54.7" cy="22.4" r="0.7" fill="#FFFFFF" stroke="none"/><circle cx="58.2" cy="21.6" r="0.9" fill="#3D3A4B" stroke="none"/><path d="M52 52 C49 52 47.5 53 46 55 C48.5 56.5 51 56 53.5 54.5 Z" fill="#FFB3A7"/><path d="M50 51 C50 47.5 54 46 58 47 C60.5 48 61.5 51 60.5 53.5 C58.5 56 53 56 50.5 53.5 Z" fill="#FFB3A7"/><path d="M52 54 L52 57 C52 58 55 58 55 57 L55 54 Z" fill="#FFB3A7"/><path d="M58 54 L58 57 C58 58 61 58 61 57 L61 54 Z" fill="#FFB3A7"/><path d="M54 45 C55 41 59 40 61 42.5 C62 45 61 48 58 49 C55.5 50 53.5 48 54 45 Z" fill="#FFB3A7"/><path d="M59 47.4 C60 47.8 60.8 47.4 61.2 46.8" fill="none" stroke-width="1.8"/><circle cx="58.6" cy="43.8" r="2" fill="#FFFFFF" stroke-width="1.8"/><circle cx="59" cy="44.1" r="1.05" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-oviraptor" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M27 38 C19 35 10 37 5 42 C9 48 18 51 28 49 Z" fill="#2E86AB"/><path d="M9 39 L3 34 L11 36 Z" fill="#FFD166"/><path d="M7.5 44 L2 45 L9 47 Z" fill="#FFD166"/><path d="M39 46 C38 49 38 52 40 55 L45 56 C46 54 45 51 44 48 C43 46 42 45 39 46 Z" fill="#1F6B8C"/><path d="M41 35 C43 27 47 21 53 18 L58 23 C54 27 50 32 49 38 Z" fill="#2E86AB"/><path d="M27 34 C32 28 43 28 48 33 C51 37 50 43 46 47 C40 51 31 49 27 44 Z" fill="#2E86AB"/><path d="M31 45 C29 49 29 53 31 55 L32 57 L39 57 C40 55 39 52 38 49 C37 46 35 44 31 45 Z" fill="#2E86AB"/><path d="M45 36 C49 35 53 36 55 39 C53 42 48 42 45 40 Z" fill="#7FD1C1"/><path d="M50 37 C51 38 51 39 50 40.5 M53 37.5 C54 38.5 54 39.5 53.5 40.5" fill="none" stroke-width="1.8"/><path d="M49 20 C51 15 57 13 60 16 C62 18 61 22 59 24 C57 27 53 27 50 25 C48 24 48 22 49 20 Z" fill="#2E86AB"/><path d="M53 15 L48 7 L56 13 Z" fill="#FFD166"/><path d="M56 14 L55 5 L59 13 Z" fill="#FFD166"/><path d="M57 20 C59.5 18.5 62 20 61.5 23 C60 26 56.5 26 54.5 24.5 Z" fill="#FFD166"/><path d="M57 23.4 C58.6 24.2 60 24 61 23.2" fill="none" stroke-width="1.8"/><circle cx="53.5" cy="20.5" r="2.8" fill="#FFFFFF" stroke-width="2"/><circle cx="54.1" cy="20.9" r="1.45" fill="#3D3A4B" stroke="none"/><circle cx="54.6" cy="19.9" r="0.68" fill="#FFFFFF" stroke="none"/><circle cx="59" cy="20.2" r="0.8" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-spino" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M27 38 C18 34 9 35 3 40 C7 47 17 51 28 49 Z" fill="#2F6F5E"/><path d="M26 45 C24 49 23 52 24 55 C27 57 32 57 35 55 L36 46 Z" fill="#225448"/><path d="M26 37 C25 26 31 15 40 12 C46 10 47 18 45 26 C44 30 44 34 45 37 Z" fill="#E76F51"/><path d="M31 34 C31 27 33 21 36 17 M36 34 C36 26 38 19 41 14 M41 34 C41 27 42 22 43 18" fill="none" stroke-width="1.8"/><path d="M25 35 C30 30 42 30 48 35 C51 40 50 47 45 51 C38 54 29 51 25 45 Z" fill="#2F6F5E"/><path d="M31 44 C28 47 27 51 28 54 C30 56 36 57 43 56 C44 53 43 49 41 46 C38 43 34 43 31 44 Z" fill="#2F6F5E"/><path d="M45 36 C49 35 52 37 54 40 L52 43 C49 43 46 41 44 39 Z" fill="#2F6F5E"/><path d="M52 39 L57 39.5 L53 42 Z" fill="#FFF3D6"/><path d="M52.5 42 L57.5 43.5 L53 45 Z" fill="#FFF3D6"/><path d="M51 44.5 L55 47.5 L50.5 46.5 Z" fill="#FFF3D6"/><path d="M43 25 C45 18 52 15 57 17 C60 18 61.5 20 61 23 C60 27 57 30 53 31 L46 34 C42 34 41 29 43 25 Z" fill="#2F6F5E"/><path d="M48 28 C52 29.5 57 28.5 60.5 25.5" fill="none" stroke-width="2.4"/><path d="M52 29 L53.5 32 L55 29.3 Z" fill="#FFF7E6" stroke-width="1.8"/><path d="M56 28.4 L57.5 31 L59 27.8 Z" fill="#FFF7E6" stroke-width="1.8"/><circle cx="51" cy="22" r="3" fill="#FFFFFF" stroke-width="2"/><circle cx="51.7" cy="22.4" r="1.55" fill="#3D3A4B" stroke="none"/><circle cx="52.3" cy="21.4" r="0.72" fill="#FFFFFF" stroke="none"/><circle cx="59" cy="19.5" r="1" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-allo" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M31 37 C22 33 11 34 4 40 C8 46 18 50 30 48 Z" fill="#8A9A3B"/><path d="M26 45 C24 49 23 52 24 55 C27 57 32 57 35 55 L36 46 Z" fill="#6F7C2E"/><path d="M28 34 C34 29 45 30 49 36 C52 42 50 49 44 52 C37 54 29 51 27 44 Z" fill="#8A9A3B"/><path d="M31 44 C28 47 27 51 28 54 C30 56 36 57 43 56 C44 53 43 49 41 46 C38 43 34 43 31 44 Z" fill="#8A9A3B"/><path d="M60 27 C58 31 54 33 49 33 C44 33 40 31 38 28 C36 24 37 16 43 12 C46 10 49 10 51 11 Z" fill="#8A9A3B"/><path d="M44 36 C48 34 51 34 53 36 L55 38 C53 40 49 40 45 39 Z" fill="#8A9A3B"/><path d="M53 35 L58 31 L55 37 Z" fill="#FFF3D6"/><path d="M54 37.5 L59.5 35.5 L55.5 39.5 Z" fill="#FFF3D6"/><path d="M53.5 39.5 L57.5 41 L53.5 42 Z" fill="#FFF3D6"/><path d="M46 15 L44.5 8 L50 13.5 Z" fill="#FFF3D6"/><path d="M51.5 13.5 L53 6.5 L56 13 Z" fill="#FFF3D6"/><path d="M45 27 C49 29 54 29 59 26.5" fill="none" stroke-width="2.4"/><path d="M51 28 L52.5 31.5 L54 28 Z" fill="#FFF7E6" stroke-width="1.8"/><circle cx="49.5" cy="20.5" r="3.1" fill="#FFFFFF" stroke-width="2"/><circle cx="50.2" cy="20.9" r="1.6" fill="#3D3A4B" stroke="none"/><circle cx="50.8" cy="19.9" r="0.75" fill="#FFFFFF" stroke="none"/><circle cx="57.5" cy="19.5" r="1" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-theri" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M24 40 C16 37 8 38 3 43 C7 49 16 52 25 49 Z" fill="#9F84DC"/><path d="M9 42 L3.5 38 L11 40 Z" fill="#FFD166"/><path d="M8 46 L3 47 L9 49 Z" fill="#FFD166"/><path d="M25 45 C23 49 23 53 25 55 C28 57 34 57 37 55 L38 46 Z" fill="#7E63C8"/><path d="M39 37 C40 28 44 21 51 17 L57 23 C52 27 48 32 47 38 Z" fill="#9F84DC"/><path d="M22 38 C26 31 39 29 46 34 C51 39 50 48 44 52 C37 56 27 54 22 48 Z" fill="#9F84DC"/><path d="M30 45 C27 48 26 52 28 55 C31 57 39 57 44 55 C45 51 44 47 41 44 C37 41 33 42 30 45 Z" fill="#9F84DC"/><path d="M44 36 C48 35 51 37 53 40 L53 43 C50 43 47 41 45 39 Z" fill="#9F84DC"/><path d="M52 39 C56 39 59 41 60 44 C57 43 54 43 52 42 Z" fill="#FFF3D6"/><path d="M53 42 C57 43 59 46 59 49 C56 47 53 46 51 45 Z" fill="#FFF3D6"/><path d="M52 44 C55 46 56 49 56 52 C53 50 51 48 50 46 Z" fill="#FFF3D6"/><path d="M50 20 C52 15 57 13 60 15 C62 17 62 22 59 26 C56 29 52 29 49 26 C47 24 47 22 50 20 Z" fill="#9F84DC"/><path d="M51 16 L47 8 L55 13 Z" fill="#FFD166"/><path d="M55 14 L54 5 L58 12 Z" fill="#FFD166"/><path d="M57 23 C60 22 62 24 61.5 26.5 C59 28 56 27 54.5 25.5 Z" fill="#FFD166"/><path d="M57 25.4 C58.6 26.2 60 26.2 61 25.6" fill="none" stroke-width="1.8"/><circle cx="54" cy="20.5" r="2.9" fill="#FFFFFF" stroke-width="2"/><circle cx="54.6" cy="20.9" r="1.5" fill="#3D3A4B" stroke="none"/><circle cx="55.1" cy="19.9" r="0.7" fill="#FFFFFF" stroke="none"/><circle cx="59" cy="20.2" r="0.85" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-diplo" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M18 38 C12 34 7 31 3 31 C4 34 7 37 10 39 C13 41 16 44 20 47 Z" fill="#7393AE"/><path d="M21 47 L20 54 C20 56 26 56 27 54 L28 47 Z" fill="#587892"/><path d="M36 47 L36 54 C36 56 42 56 43 54 L43 47 Z" fill="#587892"/><path d="M38 37 C44 35 48 34 54 35 L55 42 C50 43 45 44 41 46 C38 46 37 42 38 37 Z" fill="#7393AE"/><path d="M14 43 C15 36 23 32 31 33 C39 34 45 38 45 44 C45 50 39 53 31 54 C23 54 15 50 14 46 Z" fill="#7393AE"/><path d="M15 47 L14 54 C14 56 20 56 22 54 L23 47 Z" fill="#7393AE"/><path d="M30 47 L29 54 C29 56 35 56 37 54 L38 47 Z" fill="#7393AE"/><path d="M46 35.4 L44.8 43.6 M49.5 34.9 L48.6 42.8 M53 35.1 L52.4 42" fill="none" stroke="#DCE9F2" stroke-width="2.2"/><circle cx="23" cy="39" r="2.2" fill="#DCE9F2" stroke="none"/><circle cx="31" cy="37.5" r="2" fill="#DCE9F2" stroke="none"/><path d="M52 35 C55 32 59 32 61 35 C62 37 61 40 58 41 C55 42 52 41 51 39 Z" fill="#7393AE"/><path d="M56 40 C58 40.6 60 40.2 61 39.2" fill="none" stroke-width="2"/><circle cx="56.5" cy="36.3" r="2.6" fill="#FFFFFF" stroke-width="2"/><circle cx="57.1" cy="36.7" r="1.4" fill="#3D3A4B" stroke="none"/><circle cx="57.6" cy="35.8" r="0.65" fill="#FFFFFF" stroke="none"/><circle cx="60" cy="35.6" r="0.8" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-iguanodon" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M27 38 C18 35 9 36 4 41 C8 47 17 51 28 49 Z" fill="#28A184"/><path d="M26 45 C24 49 23 52 24 55 C27 57 32 57 35 55 L36 46 Z" fill="#1C7F68"/><path d="M40 35 C41 27 45 21 51 18 L57 24 C53 28 49 32 48 38 Z" fill="#28A184"/><path d="M24 36 C28 30 40 29 46 34 C50 39 49 47 44 51 C37 54 28 52 24 46 Z" fill="#28A184"/><path d="M30 44 C28 48 28 52 30 55 C33 57 40 57 43 55 C44 51 43 47 41 44 C38 42 33 42 30 44 Z" fill="#28A184"/><path d="M44 37 C48 36 51 34 53 31 L57 34 C55 38 51 41 46 42 Z" fill="#28A184"/><path d="M52 32 L50 22 L57 30 Z" fill="#FFF3D6"/><path d="M56 33.5 l3 0.8 M55.4 35.4 l2.8 1.6" fill="none" stroke-width="2.2"/><path d="M49 21 C51 16 56 14 60 17 C62 20 62 25 59 28 C56 31 51 31 48 28 C46 26 47 23 49 21 Z" fill="#28A184"/><path d="M57 24 C60 23 62 25 62 28 C60 30 56 29 54 27 Z" fill="#FFD166"/><path d="M56 27 C58 28 60 27.8 61 26.8" fill="none" stroke-width="2"/><circle cx="54.5" cy="21.5" r="3" fill="#FFFFFF" stroke-width="2"/><circle cx="55.2" cy="21.9" r="1.55" fill="#3D3A4B" stroke="none"/><circle cx="55.8" cy="20.9" r="0.72" fill="#FFFFFF" stroke="none"/><circle cx="59.3" cy="20.8" r="0.9" fill="#3D3A4B" stroke="none"/><circle cx="32" cy="35.5" r="2.2" fill="#D6F7EE" stroke="none"/><circle cx="38" cy="34.5" r="2" fill="#D6F7EE" stroke="none"/></g></symbol>
+<symbol id="dino-plateo" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M26 40 C17 38 8 40 3 45 C8 50 17 52 27 49 Z" fill="#B98522"/><path d="M25 45 C23 49 23 53 25 55 C28 57 34 57 37 55 L38 46 Z" fill="#946915"/><path d="M38 37 C38 28 43 18 51 13 L56 19 C50 23 47 30 47 38 Z" fill="#B98522"/><path d="M24 37 C28 31 39 29 45 33 C50 37 50 45 46 50 C40 54 30 53 25 48 Z" fill="#B98522"/><path d="M31 44 C28 47 27 51 29 54 C32 57 39 57 43 55 C44 51 43 47 41 44 C38 42 34 42 31 44 Z" fill="#B98522"/><path d="M31 32 L34 38 L37 31 Z" fill="#946915" stroke="none"/><path d="M38 31.5 L41 36.5 L43.5 32 Z" fill="#946915" stroke="none"/><path d="M44 38 C48 38 50 39 52 41" fill="none" stroke-width="2.8"/><path d="M52 41 l3 1 M52 41 l1.5 3.2" fill="none" stroke-width="2.6"/><path d="M48 15 C50 10 56 8 60 11 C62 14 62 18 59 21 C56 23 51 22 48 19 C46 17 47 16 48 15 Z" fill="#B98522"/><path d="M54 19 C57 20 59 19.5 61 18" fill="none" stroke-width="2.2"/><circle cx="54" cy="14" r="2.8" fill="#FFFFFF" stroke-width="2"/><circle cx="54.6" cy="14.4" r="1.45" fill="#3D3A4B" stroke="none"/><circle cx="55.1" cy="13.5" r="0.68" fill="#FFFFFF" stroke="none"/><circle cx="59" cy="13.2" r="0.9" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-dilo" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M31 37 C22 33 11 33 4 38 C7 45 17 50 30 48 Z" fill="#C0447A"/><path d="M26 45 C24 49 23 52 24 55 C27 57 32 57 35 55 L36 46 Z" fill="#9E3562"/><path d="M28 34 C34 29 44 30 48 35 C51 41 49 48 44 51 C37 54 29 51 27 44 Z" fill="#C0447A"/><path d="M31 44 C28 47 27 51 28 54 C30 56 36 57 43 56 C44 53 43 49 41 46 C38 43 34 43 31 44 Z" fill="#C0447A"/><path d="M46 37 C49 37 51 38 52 40 L54 42" fill="none" stroke-width="2.8"/><path d="M54 42 l3 1 M54 42 l1.5 3.2" fill="none" stroke-width="2.6"/><path d="M42 18 C41 11 44 5 47 4 C49 3.5 50 6 49.5 10 L49 18 Z" fill="#FFD166"/><path d="M48 18 C48 11 51 4 54 3.5 C56 3.5 57 6 56.5 10 L56 18 Z" fill="#FFD166"/><path d="M39 25 C40 18 46 13 52 13 C57 13 60 16 61 20 C62 24 60 28 57 31 C54 33 50 33 46 31 C42 29 38 28 39 25 Z" fill="#C0447A"/><path d="M52 29 C55 30 58 29.4 60.5 27.5" fill="none" stroke-width="2.2"/><circle cx="54" cy="22" r="3.1" fill="#FFFFFF" stroke-width="2"/><circle cx="54.7" cy="22.4" r="1.6" fill="#3D3A4B" stroke="none"/><circle cx="55.3" cy="21.4" r="0.75" fill="#FFFFFF" stroke="none"/><circle cx="59" cy="21.8" r="0.9" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="dino-cerato" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M32 37 C23 32 11 33 4 38 C7 45 17 50 30 48 Z" fill="#6E7B8B"/><path d="M26 45 C24 49 23 52 24 55 C27 57 32 57 35 55 L36 46 Z" fill="#566270"/><path d="M28 34 C34 29 44 30 48 35 C51 41 49 48 44 51 C37 54 29 51 27 44 Z" fill="#6E7B8B"/><path d="M31 44 C28 47 27 51 28 54 C30 56 36 57 43 56 C44 53 43 49 41 46 C38 43 34 43 31 44 Z" fill="#6E7B8B"/><path d="M31 32 L34 38 L37 31 Z" fill="#E76F51" stroke="none"/><path d="M38 31.5 L41 36.5 L43.5 32 Z" fill="#E76F51" stroke="none"/><path d="M46 37 C49 37 51 38 52 40 L54 42" fill="none" stroke-width="2.8"/><path d="M54 42 l3 1 M54 42 l1.5 3.2" fill="none" stroke-width="2.6"/><path d="M36 24 C37 16 43 12 49 12 C54 12 58 14 60 17 C62 20 62 24 60 27 C58 31 54 33 49 33 C44 33 40 31 38 28 Z" fill="#6E7B8B"/><path d="M56 15 L59.5 8 L60.5 16 Z" fill="#FFF3D6"/><path d="M45 27 C49 29.5 54 29.5 59 26.5" fill="none" stroke-width="2.4"/><path d="M50.5 28.2 L52 31.6 L53.6 28.3 Z" fill="#FFF7E6" stroke-width="1.8"/><path d="M54.8 28.2 L56.2 31 L57.8 27.9 Z" fill="#FFF7E6" stroke-width="1.8"/><circle cx="49.5" cy="20.5" r="3.1" fill="#FFFFFF" stroke-width="2"/><circle cx="50.2" cy="20.9" r="1.6" fill="#3D3A4B" stroke="none"/><circle cx="50.8" cy="19.9" r="0.75" fill="#FFFFFF" stroke="none"/><circle cx="57.5" cy="19.5" r="1" fill="#3D3A4B" stroke="none"/></g></symbol>
+<symbol id="mascot-jiao" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M18 50 C13 49 9 51 6 54 C10 57 15 57 20 55 Z" fill="#F6A13A"/><path d="M21 51 L20 57 C20 59 25 59 27 57 L28 51 Z" fill="#E08A1E"/><path d="M38 52 L37 57 C37 59 43 59 44 57 L45 52 Z" fill="#E08A1E"/><path d="M15 48 C15 41 22 37 31 38 C39 39 44 43 45 48 C45 53 39 56 31 56 C23 56 16 54 15 50 Z" fill="#F6A13A"/><path d="M20 51 L19 57 C19 59 24 59 26 57 L27 51 Z" fill="#F6A13A"/><path d="M35 52 L34 57 C34 59 40 59 41 57 L42 52 Z" fill="#F6A13A"/><path d="M38 34 C28 33 24 23 28 15 C32 7 44 5 52 9 C59 12 61 22 57 30 C55 34 49 37 43 37 Z" fill="#FFD166"/><circle cx="37" cy="20" r="2.2" fill="#FF8FA3" stroke="none"/><circle cx="42" cy="13" r="2" fill="#FF8FA3" stroke="none"/><circle cx="50" cy="15" r="2" fill="#FF8FA3" stroke="none"/><path d="M42 32 C43 24 49 20 56 21 C61 22 62 27 61 32 C60 38 56 42 50 42 C45 42 41 37 42 32 Z" fill="#F6A13A"/><path d="M44 22 L41 12 L48 20 Z" fill="#FFF3D6"/><path d="M50 20 L51 10 L55 20 Z" fill="#FFF3D6"/><path d="M58 24 L62 17 L60 27 Z" fill="#FFF3D6"/><path d="M51 38.5 C54 40 57 39.6 59.5 37.8" fill="none" stroke-width="2.4"/><circle cx="53" cy="30" r="3.7" fill="#FFFFFF" stroke-width="2.2"/><circle cx="54" cy="30.6" r="2" fill="#3D3A4B" stroke="none"/><circle cx="54.9" cy="29.3" r="0.9" fill="#FFFFFF" stroke="none"/><circle cx="48" cy="35.5" r="2.4" fill="#FFB3C6" stroke="none"/></g></symbol>
+</svg>
+<!-- SPRITE:END -->
   <div class="app" id="app">
     <main class="app__main" id="main">
 
       <!-- 主菜单 -->
       <section id="screen-menu" class="screen screen--menu" aria-labelledby="menu-title">
         <header class="menu-head">
-          <h1 id="menu-title" class="title">🧠 记忆翻牌</h1>
-          <p class="subtitle">记住位置，配对成功</p>
+          <h1 id="menu-title" class="title">🦕 恐龙翻翻乐</h1>
+          <p class="subtitle">翻开恐龙蛋，记住它在哪里</p>
         </header>
         <div class="diff-list" role="group" aria-label="选择难度">
-          <button class="diff" type="button" data-difficulty="easy" aria-pressed="true">
-            <span class="diff__name">简单</span>
+          <button class="diff" type="button" data-difficulty="easy" data-theme="蛋壳" aria-pressed="true">
+            <span class="diff__name">简单 <em class="diff__theme">蛋壳</em></span>
             <span class="diff__meta">3×4 · 6 对</span>
             <span class="diff__best" data-best="easy">最佳 0 分</span>
           </button>
-          <button class="diff" type="button" data-difficulty="normal" aria-pressed="false">
-            <span class="diff__name">普通</span>
+          <button class="diff" type="button" data-difficulty="normal" data-theme="小恐龙" aria-pressed="false">
+            <span class="diff__name">普通 <em class="diff__theme">小恐龙</em></span>
             <span class="diff__meta">4×4 · 8 对</span>
             <span class="diff__best" data-best="normal">最佳 0 分</span>
           </button>
-          <button class="diff" type="button" data-difficulty="hard" aria-pressed="false">
-            <span class="diff__name">困难</span>
+          <button class="diff" type="button" data-difficulty="hard" data-theme="大恐龙" aria-pressed="false">
+            <span class="diff__name">困难 <em class="diff__theme">大恐龙</em></span>
             <span class="diff__meta">5×4 · 10 对</span>
             <span class="diff__best" data-best="hard">最佳 0 分</span>
           </button>
-          <button class="diff" type="button" data-difficulty="challenge" aria-pressed="false">
-            <span class="diff__name">挑战</span>
+          <button class="diff" type="button" data-difficulty="challenge" data-theme="恐龙之王" aria-pressed="false">
+            <span class="diff__name">挑战 <em class="diff__theme">恐龙之王</em></span>
             <span class="diff__meta">6×6 · 18 对</span>
             <span class="diff__best" data-best="challenge">最佳 0 分</span>
           </button>
         </div>
-        <button id="btn-start" class="btn btn--primary btn--block" type="button">开始玩</button>
+        <button id="btn-start" class="btn btn--primary btn--block" type="button">开始孵蛋</button>
         <div class="menu-foot">
-          <button id="btn-mute" class="btn btn--ghost" type="button" aria-pressed="false">
-            <span class="btn__icon" aria-hidden="true" data-mute-icon>🔊</span><span data-mute-label>音效开</span>
+          <button id="btn-dex" class="btn btn--ghost" type="button" aria-label="图鉴，已发现 0 / 18">
+            <span class="btn__icon" aria-hidden="true">🦕</span><span>图鉴 <span id="btn-dex-count">0/18</span></span>
           </button>
           <button id="btn-leaderboard" class="btn btn--ghost" type="button">
-            <span class="btn__icon" aria-hidden="true">🏆</span><span>排行榜</span>
+            <span class="btn__icon" aria-hidden="true">🏆</span><span>恐龙排行榜</span>
+          </button>
+          <button id="btn-mute" class="btn btn--ghost btn--mute" type="button" aria-pressed="false" aria-label="音效已开启，点击关闭">
+            <span class="btn__icon" aria-hidden="true" data-mute-icon>🔊</span><span data-mute-label>音效开</span>
           </button>
         </div>
       </section>
@@ -71,7 +97,7 @@
         </div>
         <div class="board-wrap">
           <p id="hint" class="hint" aria-hidden="true" hidden></p>
-          <div id="board" class="board" role="group" aria-label="卡片区"></div>
+          <div id="board" class="board" role="group" aria-label="恐龙蛋卡片区"></div>
         </div>
         <div class="game-foot" id="game-foot">
           <button id="btn-pause" class="btn btn--ghost" type="button"><span class="btn__icon" aria-hidden="true">⏸</span><span>暂停</span></button>
@@ -87,7 +113,7 @@
       <section id="screen-pause" class="screen screen--overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
         <div class="panel">
           <h2 id="pause-title" class="panel__title">休息一下</h2>
-          <p class="panel__text">随时继续，时间不算哦</p>
+          <p class="panel__text">恐龙也要休息一下，时间不算哦</p>
           <button id="btn-resume" class="btn btn--primary btn--block" type="button">继续玩</button>
           <button id="btn-restart-pause" class="btn btn--ghost btn--block" type="button">重开</button>
           <button id="btn-home-pause" class="btn btn--ghost btn--block" type="button">返回菜单</button>
@@ -97,7 +123,7 @@
       <!-- 结算 -->
       <section id="screen-result" class="screen screen--overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
         <div class="panel panel--result">
-          <h2 id="result-title" class="panel__title">全部配对成功！</h2>
+          <h2 id="result-title" class="panel__title">所有恐龙都孵出来啦！</h2>
           <div class="stars" id="result-stars" role="img" aria-label="星级">
             <span class="star" data-star="1" aria-hidden="true">⭐</span>
             <span class="star" data-star="2" aria-hidden="true">⭐</span>
@@ -106,10 +132,12 @@
           <p class="result__score">总分 <strong id="result-score">0</strong></p>
           <p class="result__stats"><span id="result-moves">步数 0</span> · <span id="result-time">用时 0:00</span></p>
           <p id="result-encourage" class="result__encourage" hidden></p>
-          <p id="result-record" class="result__record" hidden>🎉 新纪录！</p>
+          <p id="result-hatches" class="result__hatches" hidden></p>
+          <p id="result-record" class="result__record" hidden>🎉 恐龙新纪录！</p>
           <div class="panel__actions">
             <button id="btn-again" class="btn btn--primary" type="button">再来一局</button>
             <button id="btn-change-diff" class="btn btn--ghost" type="button">换难度</button>
+            <button id="btn-dex-result" class="btn btn--ghost" type="button">图鉴</button>
             <button id="btn-result-lb" class="btn btn--ghost" type="button">排行榜</button>
           </div>
         </div>
@@ -118,7 +146,7 @@
       <!-- 排行榜 -->
       <section id="screen-leaderboard" class="screen screen--overlay" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
         <div class="panel panel--wide">
-          <h2 id="lb-title" class="panel__title">排行榜</h2>
+          <h2 id="lb-title" class="panel__title">恐龙排行榜</h2>
           <div class="tabs" role="group" aria-label="难度页签">
             <button class="tab" type="button" data-lb-difficulty="easy" aria-pressed="true">简单</button>
             <button class="tab" type="button" data-lb-difficulty="normal" aria-pressed="false">普通</button>
@@ -136,7 +164,7 @@
               </thead>
               <tbody id="lb-rows"></tbody>
             </table>
-            <p id="lb-empty" class="lb-empty" hidden>还没有记录，来玩一局吧！</p>
+            <p id="lb-empty" class="lb-empty" hidden>还没有小恐龙留下记录，快来挑战吧！</p>
           </div>
           <div class="panel__actions">
             <button id="btn-lb-clear" class="btn btn--ghost" type="button">清空记录</button>
@@ -145,7 +173,30 @@
         </div>
       </section>
 
-      <!-- 二次确认 -->
+      <!-- 图鉴（应用级 overlay；不进 FSM） -->
+      <section id="screen-dex" class="screen screen--overlay screen--dex" role="dialog" aria-modal="true" aria-labelledby="dex-title" hidden>
+        <div class="panel panel--wide panel--dex">
+          <div class="dex-head">
+            <h2 id="dex-title" class="panel__title">恐龙图鉴</h2>
+            <p id="dex-count" class="dex-count">已发现 0 / 18</p>
+          </div>
+          <div class="dex-body">
+            <div id="dex-empty" class="dex-empty" hidden>
+            <svg class="dex-empty__art" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#mascot-jiao"/></svg>
+            <p>还没有发现恐龙，去翻翻蛋吧！</p>
+          </div>
+            <p id="dex-allfound" class="dex-allfound" hidden>18 种恐龙全部发现啦！</p>
+            <ul id="dex-grid" class="dex-grid" aria-label="恐龙图鉴条目"></ul>
+          </div>
+          <p class="dex-foot">小提示：恐龙的颜色是画出来的，真实颜色科学家还在研究哦。</p>
+          <div class="panel__actions">
+            <button id="btn-dex-clear" class="btn btn--ghost" type="button">清空图鉴</button>
+            <button id="btn-dex-close" class="btn btn--primary" type="button">关闭</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 二次确认（z-index 50 > 图鉴 45 > 覆盖层 30） -->
       <div id="confirm" class="confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-text" hidden>
         <div class="panel panel--small">
           <p id="confirm-text" class="panel__text">确定吗？</p>
@@ -160,15 +211,16 @@
       <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
 
       <div id="boot-error" class="boot-error" hidden>
-        <p class="boot-error__title">页面没能启动</p>
+        <p class="boot-error__title">小恐龙还没醒来</p>
         <p class="boot-error__detail" id="boot-error-detail"></p>
-        <p class="boot-error__hint">请刷新页面重试；若仍无法启动，请确认 src/ 与 styles/ 目录完整。</p>
+        <p class="boot-error__hint">请刷新页面再试一次；若仍无法启动，请确认 src/ 与 styles/ 目录完整。</p>
       </div>
 
     </main>
   </div>
 
   <script src="src/core/rng.js"></script>
+  <script src="src/core/catalog.js"></script>
   <script src="src/core/config.js"></script>
   <script src="src/core/deck.js"></script>
   <script src="src/core/scoring.js"></script>
@@ -177,12 +229,14 @@
   <script src="src/core/settings.js"></script>
   <script src="src/core/event-bus.js"></script>
   <script src="src/core/game.js"></script>
+  <script src="src/core/dex.js"></script>
   <script src="src/render-model.js"></script>
   <script src="src/storage.js"></script>
   <script src="src/audio.js"></script>
   <script src="src/fx.js"></script>
   <script src="src/glyph-view.js"></script>
   <script src="src/render.js"></script>
+  <script src="src/dex-view.js"></script>
   <script src="src/input.js"></script>
   <script src="src/main.js"></script>
 </body>

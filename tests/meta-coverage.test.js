@@ -1,12 +1,13 @@
 'use strict';
 
 /**
- * AC-58 覆盖自检（I-07 增强）：
- * 1) 39 条 [L] AC 均有映射；
- * 2) AC-58 指定逻辑面均有映射；
- * 3) 映射的测试文件存在，且文件内确实出现该 AC 编号；
- * 4) 「关键用例」列中的用例名在真实 test('...') 名称集合中存在（支持「…」前缀匹配）；
- * 5) AC-COVERAGE 顶部统计（用例数/用例文件数/helpers 数）与实际一致（防 Q-12 复发）。
+ * AC 覆盖自检（Phase 1 增量；最终口径 77 [L] 行 + 19 [M] 行）：
+ * 1) 旧 39 条 [L] AC 全部保留；Phase 1 新增 [L]/[L+M] AC 均有映射（最终 77 行）；
+ * 2) 映射文件存在且文件内含该 AC 编号；关键用例名与真实 test() 一致（支持「…」前缀）；
+ * 3) [M]/[L+M] 人工核验映射独立成表（19 行），V# 核验项存在于 dino-verification.md，不混入 [L] 主表；
+ * 4) AC-COVERAGE 顶部统计（用例数/文件数/helpers/[L] AC/[M] AC）与实际一致；
+ * 5) REG-02：行为断言基线保护（既有测试文件用例数不减少、既有「配对失败」用例名保留）。
+ * Phase 2（M3）/Phase 3（M8）补齐时：扩展 NEW_L_ACS、DUAL_ACS、EXPECTED_FILES 与统计即可。
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -16,9 +17,10 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const TESTS_DIR = __dirname;
 const COVERAGE_PATH = path.join(TESTS_DIR, 'AC-COVERAGE.md');
+const VERIFICATION_PATH = path.join(ROOT, 'docs', 'arch', 'dino-verification.md');
 
-// SPEC §8 中全部 [L] 类 AC（39 条）
-const REQUIRED_L_ACS = [
+// 旧 39 条 [L] AC（v1.0，不丢失）
+const LEGACY_L_ACS = [
   'AC-01', 'AC-02', 'AC-03', 'AC-04',
   'AC-06', 'AC-07', 'AC-08', 'AC-09', 'AC-10', 'AC-11', 'AC-12', 'AC-13', 'AC-14',
   'AC-15', 'AC-16', 'AC-17', 'AC-18', 'AC-19',
@@ -29,36 +31,83 @@ const REQUIRED_L_ACS = [
   'AC-56', 'AC-57', 'AC-58', 'AC-63',
 ];
 
-// AC-58 明确要求覆盖的逻辑面
-const AC58_REQUIRED_FACES = [
-  'AC-06', 'AC-07', 'AC-09', 'AC-10', 'AC-12', 'AC-15', 'AC-16', 'AC-17',
-  'AC-20', 'AC-21', 'AC-22', 'AC-23', 'AC-25', 'AC-26', 'AC-27', 'AC-33',
-  'AC-37', 'AC-38', 'AC-63',
+// SPEC §4 49 条（TH 10 / SYM 8 / M1 9 / M3 8 / M8 6 / REG 8）
+const ALL_SPEC_ACS = [
+  'TH-01', 'TH-02', 'TH-03', 'TH-04', 'TH-05', 'TH-06', 'TH-07', 'TH-08', 'TH-09', 'TH-10',
+  'SYM-01', 'SYM-02', 'SYM-03', 'SYM-04', 'SYM-05', 'SYM-06', 'SYM-07', 'SYM-08',
+  'M1-01', 'M1-02', 'M1-03', 'M1-04', 'M1-05', 'M1-06', 'M1-07', 'M1-08', 'M1-09',
+  'M3-01', 'M3-02', 'M3-03', 'M3-04', 'M3-05', 'M3-06', 'M3-07', 'M3-08',
+  'M8-01', 'M8-02', 'M8-03', 'M8-04', 'M8-05', 'M8-06',
+  'REG-01', 'REG-02', 'REG-03', 'REG-04', 'REG-05', 'REG-06', 'REG-07', 'REG-08',
 ];
+
+// Phase 1 已映射的新增 [L]/[L+M] AC（23 条；Phase 2 加 M3、Phase 3 加 M8、REG-01/03/04）
+const NEW_L_ACS = [
+  'TH-01', 'TH-02', 'TH-03', 'TH-04', 'TH-05', 'TH-09', 'TH-10',
+  'SYM-01', 'SYM-02', 'SYM-03', 'SYM-04', 'SYM-07', 'SYM-08',
+  'M1-01', 'M1-02', 'M1-03', 'M1-04', 'M1-05', 'M1-06',
+  'REG-02', 'REG-05', 'REG-06', 'REG-08',
+];
+
+// [M] 独立项（11）与 [L+M] 双表项（8）= [M] 表 19 行
+const M_ONLY_ACS = ['TH-06', 'TH-07', 'TH-08', 'SYM-05', 'SYM-06', 'M1-07', 'M1-08', 'M1-09', 'M3-07', 'M8-05', 'REG-07'];
+const DUAL_ACS = ['TH-01', 'TH-03', 'TH-05', 'TH-10', 'SYM-03', 'M3-05', 'M8-06', 'REG-08'];
+
+const REQUIRED_L_ACS = LEGACY_L_ACS.concat(NEW_L_ACS);
+const REQUIRED_M_ACS = M_ONLY_ACS.concat(DUAL_ACS);
+
+const EXPECTED_FILES = [
+  'tests/cards.test.js', 'tests/catalog.test.js', 'tests/config.test.js', 'tests/dex.test.js',
+  'tests/events.test.js', 'tests/leaderboard.test.js', 'tests/meta-coverage.test.js',
+  'tests/render-model.test.js', 'tests/render-model-dino.test.js', 'tests/repo.test.js',
+  'tests/scoring.test.js', 'tests/settings.test.js', 'tests/stars.test.js',
+  'tests/state-machine.test.js', 'tests/theme-copy.test.js', 'tests/timer.test.js', 'tests/wiring.test.js',
+];
+const EXPECTED_HELPERS = ['fake-clock.js', 'fake-storage.js', 'seeded-rng.js', 'recorder.js', 'harness.js'];
 
 function readCoverage() {
   assert.ok(fs.existsSync(COVERAGE_PATH), 'tests/AC-COVERAGE.md 必须存在');
   return fs.readFileSync(COVERAGE_PATH, 'utf8');
 }
 
-/** 解析覆盖表：返回 [{ ac, files, caseNames, line }] */
-function parseCoverageRows(text) {
-  const rows = [];
-  const lines = text.split('\n');
-  for (const line of lines) {
-    if (!/^\|\s*AC-\d{2}\s*\|/.test(line)) continue;
+function readVerification() {
+  assert.ok(fs.existsSync(VERIFICATION_PATH), 'docs/arch/dino-verification.md 必须存在');
+  return fs.readFileSync(VERIFICATION_PATH, 'utf8');
+}
+
+const ROW_RE = /^\|\s*((?:AC|TH|SYM|M1|M3|M8|REG)-\d{2})\s*\|/;
+
+/** 按 ## 标题分区解析：[L] 主表与 [M] 人工表（[L+M] 双表出现） */
+function parseCoverage() {
+  const text = readCoverage();
+  const main = [];
+  const mRows = [];
+  let section = null;
+  for (const line of text.split('\n')) {
+    if (/^##\s+/.test(line)) {
+      if (/\[L\]/.test(line)) section = 'L';
+      else if (/\[M\]/.test(line)) section = 'M';
+      else section = null;
+      continue;
+    }
+    const rowMatch = line.match(ROW_RE);
+    if (!rowMatch || !section) continue;
     const cells = line.split('|').map(function (cell) { return cell.trim(); });
     const ac = cells[1];
-    const filesCell = cells[3] || '';
-    const casesCell = cells[4] || '';
-    const files = filesCell.match(/tests\/[A-Za-z0-9._/-]+\.test\.js/g) || [];
-    const caseNames = [];
-    const namePattern = /「([^」]+)」/g;
-    let match;
-    while ((match = namePattern.exec(casesCell)) !== null) caseNames.push(match[1]);
-    rows.push({ ac: ac, files: files, caseNames: caseNames, line: line });
+    if (section === 'L') {
+      const files = (cells[3] || '').match(/tests\/[A-Za-z0-9._/-]+\.test\.js/g) || [];
+      const caseNames = [];
+      const namePattern = /「([^」]+)」/g;
+      let mm;
+      while ((mm = namePattern.exec(cells[4] || '')) !== null) caseNames.push(mm[1]);
+      main.push({ ac: ac, files: files, caseNames: caseNames, line: line });
+    } else {
+      const vText = cells[3] || '';
+      const vs = vText.match(/\bV\d{1,2}\b/g) || [];
+      mRows.push({ ac: ac, vs: vs, vText: vText, line: line });
+    }
   }
-  return rows;
+  return { text: text, main: main, mRows: mRows };
 }
 
 function listTestFiles() {
@@ -66,6 +115,14 @@ function listTestFiles() {
     .readdirSync(TESTS_DIR)
     .filter(function (name) { return name.endsWith('.test.js'); })
     .map(function (name) { return path.join(TESTS_DIR, name); });
+}
+
+function countTestNamesInFile(filePath) {
+  const source = fs.readFileSync(filePath, 'utf8');
+  const pattern = /(?:^|\n)\s*test\(\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g;
+  let count = 0;
+  while (pattern.exec(source) !== null) count += 1;
+  return count;
 }
 
 /** 收集真实 test('...') / test("...") 名称 */
@@ -80,26 +137,30 @@ function collectTestNames() {
   return names;
 }
 
-test('AC-58 覆盖映射完整：39 条 [L] AC 均有测试映射', function () {
-  const rows = parseCoverageRows(readCoverage());
+test('AC-58 覆盖映射完整：旧 39 条 + Phase 1 新增 [L] AC 均有测试映射', function () {
+  const rows = parseCoverage().main;
   const mapped = new Set(rows.map(function (row) { return row.ac; }));
-
   const missing = REQUIRED_L_ACS.filter(function (ac) { return !mapped.has(ac); });
-  assert.deepStrictEqual(missing, [], '缺少 [L] AC 映射: ' + missing.join(', '));
-  assert.equal(REQUIRED_L_ACS.length, 39, '[L] AC 应为 39 条');
-  assert.equal(rows.length, 39, '覆盖表应恰好 39 行 AC 映射，实际 ' + rows.length);
+  assert.deepEqual(missing, [], '缺少 [L] AC 映射: ' + missing.join(', '));
+  assert.equal(LEGACY_L_ACS.length, 39, '旧 [L] AC 应为 39 条');
+  assert.equal(REQUIRED_L_ACS.length, 62, 'Phase 1 映射应有 62 条 [L] AC（旧 39 + 新 23；最终 77）');
+  assert.equal(rows.length, REQUIRED_L_ACS.length, '覆盖表 [L] 行数应等于常量数，实际 ' + rows.length);
 });
 
 test('AC-58 指定逻辑面均有映射（AC-06/07/09/10/12/15/16/17/20/21/22/23/25/26/27/33/37/38/63）', function () {
-  const rows = parseCoverageRows(readCoverage());
+  const rows = parseCoverage().main;
   const mapped = new Set(rows.map(function (row) { return row.ac; }));
-
-  const missing = AC58_REQUIRED_FACES.filter(function (ac) { return !mapped.has(ac); });
-  assert.deepStrictEqual(missing, [], '缺少 AC-58 指定逻辑面映射: ' + missing.join(', '));
+  const requiredFaces = [
+    'AC-06', 'AC-07', 'AC-09', 'AC-10', 'AC-12', 'AC-15', 'AC-16', 'AC-17',
+    'AC-20', 'AC-21', 'AC-22', 'AC-23', 'AC-25', 'AC-26', 'AC-27', 'AC-33',
+    'AC-37', 'AC-38', 'AC-63',
+  ];
+  const missing = requiredFaces.filter(function (ac) { return !mapped.has(ac); });
+  assert.deepEqual(missing, [], '缺少 AC-58 指定逻辑面映射: ' + missing.join(', '));
 });
 
 test('AC-58 映射的测试文件存在，且文件内确实出现该 AC 编号（I-07）', function () {
-  const rows = parseCoverageRows(readCoverage());
+  const rows = parseCoverage().main;
   for (const row of rows) {
     assert.ok(row.files.length >= 1, row.ac + ' 未映射任何测试文件');
     for (const file of row.files) {
@@ -112,9 +173,9 @@ test('AC-58 映射的测试文件存在，且文件内确实出现该 AC 编号�
 });
 
 test('AC-58 覆盖表关键用例名与真实 test() 名称一致（支持省略号前缀，I-07）', function () {
-  const rows = parseCoverageRows(readCoverage());
+  const rows = parseCoverage().main;
   const actualNames = Array.from(collectTestNames());
-  assert.ok(actualNames.length >= 100, '应收集到 ≥100 个 test() 名称，实际 ' + actualNames.length);
+  assert.ok(actualNames.length >= 160, '应收集到 ≥160 个 test() 名称，实际 ' + actualNames.length);
 
   const missing = [];
   for (const row of rows) {
@@ -127,7 +188,7 @@ test('AC-58 覆盖表关键用例名与真实 test() 名称一致（支持省略
       if (!found) missing.push(row.ac + ' → 「' + caseName + '」');
     }
   }
-  assert.deepStrictEqual(missing, [], '映射的用例名不存在（改名/删除后需同步 AC-COVERAGE）: ' + missing.join('; '));
+  assert.deepEqual(missing, [], '映射的用例名不存在（改名/删除后需同步 AC-COVERAGE）: ' + missing.join('; '));
 });
 
 test('AC-58 AC-COVERAGE 顶部统计与实际一致（防 Q-12 复发）', function () {
@@ -146,27 +207,127 @@ test('AC-58 AC-COVERAGE 顶部统计与实际一致（防 Q-12 复发）', funct
   assert.ok(fileCountMatch, 'AC-COVERAGE 缺少「测试文件 | N 个用例文件 + N 个 helpers」统计行');
   assert.equal(Number(fileCountMatch[1]), testFiles.length, 'AC-COVERAGE 用例文件数与实际不一致');
   assert.equal(Number(fileCountMatch[2]), helperFiles.length, 'AC-COVERAGE helpers 数与实际不一致');
+
+  const lMatch = text.match(/\|\s*\[L\] AC\s*\|\s*(\d+)/);
+  assert.ok(lMatch, 'AC-COVERAGE 缺少「[L] AC」统计行');
+  assert.equal(Number(lMatch[1]), REQUIRED_L_ACS.length, 'AC-COVERAGE [L] AC 数与常量不一致');
+
+  const mMatch = text.match(/\|\s*\[M\] AC\s*\|\s*(\d+)/);
+  assert.ok(mMatch, 'AC-COVERAGE 缺少「[M] AC」统计行');
+  assert.equal(Number(mMatch[1]), REQUIRED_M_ACS.length, 'AC-COVERAGE [M] AC 数与常量不一致');
 });
 
-test('AC-58 用例文件齐全：SPEC §14 建议的测试文件与 helpers 均存在', function () {
-  const expectedFiles = [
-    'tests/cards.test.js',
-    'tests/state-machine.test.js',
-    'tests/scoring.test.js',
-    'tests/stars.test.js',
-    'tests/leaderboard.test.js',
-    'tests/timer.test.js',
-    'tests/settings.test.js',
-    'tests/config.test.js',
-    'tests/events.test.js',
-    'tests/repo.test.js',
-    'tests/render-model.test.js',
-    'tests/meta-coverage.test.js',
-  ];
-  for (const file of expectedFiles) {
+test('AC-58 用例文件齐全：Phase 1 测试文件与 helpers 均存在', function () {
+  for (const file of EXPECTED_FILES) {
     assert.ok(fs.existsSync(path.join(ROOT, file)), '缺少测试文件: ' + file);
   }
-  for (const helper of ['fake-clock.js', 'fake-storage.js', 'seeded-rng.js', 'recorder.js', 'harness.js']) {
+  for (const helper of EXPECTED_HELPERS) {
     assert.ok(fs.existsSync(path.join(TESTS_DIR, 'helpers', helper)), '缺少 helper: ' + helper);
+  }
+});
+
+test('AC-58/REG-06 新增 AC 收录完整：已映射新 AC 均在 SPEC 49 条内、编号唯一；[L] 行数=REQUIRED_L_ACS；[M] 表 19 行；旧 39 条不丢失', function () {
+  const parsed = parseCoverage();
+  const mainIds = parsed.main.map(function (r) { return r.ac; });
+  const mIds = parsed.mRows.map(function (r) { return r.ac; });
+  const specSet = new Set(ALL_SPEC_ACS);
+
+  assert.equal(ALL_SPEC_ACS.length, 49, 'SPEC §4 应为 49 条 AC');
+  assert.equal(new Set(mainIds).size, mainIds.length, '[L] 主表 AC 编号不得重复');
+  assert.equal(new Set(mIds).size, mIds.length, '[M] 表 AC 编号不得重复');
+  for (const ac of mainIds) assert.ok(specSet.has(ac) || LEGACY_L_ACS.includes(ac), '[L] 表出现未知 AC: ' + ac);
+  for (const ac of mIds) assert.ok(specSet.has(ac), '[M] 表出现未知 AC: ' + ac);
+  for (const ac of LEGACY_L_ACS) assert.ok(mainIds.includes(ac), '旧 39 条 [L] AC 丢失: ' + ac);
+  assert.equal(parsed.main.length, REQUIRED_L_ACS.length, '[L] 行数应等于 REQUIRED_L_ACS');
+  assert.equal(parsed.mRows.length, REQUIRED_M_ACS.length, '[M] 表行数应等于 REQUIRED_M_ACS（19）');
+  assert.equal(REQUIRED_M_ACS.length, 19);
+  assert.deepEqual(mIds.sort(), REQUIRED_M_ACS.slice().sort(), '[M] 表应覆盖全部 [M]/[L+M] AC');
+  for (const ac of M_ONLY_ACS) assert.equal(mainIds.includes(ac), false, '[M]-only AC 不得混入 [L] 主表: ' + ac);
+  // 已实现的 [L+M] 必须双表一致（Phase 2/3 补齐后 8 条全双表）
+  for (const ac of DUAL_ACS) {
+    if (mainIds.includes(ac)) assert.ok(mIds.includes(ac), '[L+M] AC 在 [M] 表缺失: ' + ac);
+  }
+  const implementedDual = DUAL_ACS.filter(function (ac) { return mainIds.includes(ac); });
+  assert.ok(implementedDual.length >= 6, 'Phase 1 至少 6 条 [L+M] 已双表（TH-01/03/05/10、SYM-03、REG-08）');
+});
+
+test('AC-58/REG-07 [M] 人工映射有效：[M]/[L+M] 行核验项 V# 均存在于 docs/arch/dino-verification.md；[M] 不混入 [L] 主表；[L+M] 双表一致', function () {
+  const parsed = parseCoverage();
+  const verification = readVerification();
+  assert.equal(parsed.mRows.length, 19, '[M] 表应 19 行（11 [M] + 8 [L+M]）');
+
+  for (const row of parsed.mRows) {
+    assert.ok(row.vs.length >= 1, row.ac + ' 未列核验项（V#）');
+    const seen = new Set();
+    for (const v of row.vs) {
+      if (seen.has(v)) continue;
+      seen.add(v);
+      assert.ok(new RegExp('\\|\\s*' + v + '\\s*\\|').test(verification), row.ac + ' 引用的核验项 ' + v + ' 不存在于 dino-verification.md');
+    }
+  }
+  // REG-07（浏览器人工核验）应覆盖 V1–V15 全部核验项
+  const reg07 = parsed.mRows.find(function (r) { return r.ac === 'REG-07'; });
+  assert.ok(reg07, '缺少 REG-07 [M] 行');
+  for (let i = 1; i <= 15; i += 1) {
+    assert.ok(reg07.vs.includes('V' + i), 'REG-07 应覆盖 V' + i);
+  }
+});
+
+test('AC-58/REG-08 强校验保持：旧 39 条 [L] 不丢失；新 [L] 行文件存在且含 AC 编号；关键用例名=真实 test()；统计（用例数/测试文件/helpers）一致；新增/修改不得放松既有断言', function () {
+  const parsed = parseCoverage();
+  const mainIds = new Set(parsed.main.map(function (r) { return r.ac; }));
+  for (const ac of LEGACY_L_ACS) assert.ok(mainIds.has(ac), '旧 [L] AC 丢失: ' + ac);
+  for (const row of parsed.main) {
+    assert.ok(row.files.length >= 1, row.ac + ' 缺少映射文件');
+    for (const file of row.files) {
+      const fullPath = path.join(ROOT, file);
+      assert.ok(fs.existsSync(fullPath), row.ac + ' 映射文件不存在: ' + file);
+      assert.ok(fs.readFileSync(fullPath, 'utf8').includes(row.ac), row.ac + ' 未在 ' + file + ' 中出现');
+    }
+    assert.ok(row.caseNames.length >= 1, row.ac + ' 缺少关键用例名');
+  }
+  const actualNames = Array.from(collectTestNames());
+  assert.ok(actualNames.length >= 160, '用例总数不得低于 Phase 1 基线（≥160），实际 ' + actualNames.length);
+  assert.ok(listTestFiles().length >= 17, '测试文件数不得减少（应 ≥17）');
+  const helpers = fs.readdirSync(path.join(TESTS_DIR, 'helpers')).filter(function (n) { return n.endsWith('.js'); });
+  assert.equal(helpers.length, 5, 'helpers 数应保持 5');
+});
+
+test('REG-02 行为断言基线保护：state-machine 17/events 11/scoring 7/stars 6/leaderboard 14/settings 8/timer 9 用例数与基线一致；白名单文件仅 cards/config/render-model/repo/meta（+已登记）；既有「配对失败」用例名保留', function () {
+  const baselineCounts = {
+    'state-machine.test.js': 17,
+    'events.test.js': 11,
+    'scoring.test.js': 7,
+    'stars.test.js': 6,
+    'leaderboard.test.js': 14,
+    'settings.test.js': 8,
+    'timer.test.js': 9,
+    'cards.test.js': 8,
+    'config.test.js': 8,
+    'render-model.test.js': 21,
+    'repo.test.js': 7,
+  };
+  for (const [file, expected] of Object.entries(baselineCounts)) {
+    assert.equal(
+      countTestNamesInFile(path.join(TESTS_DIR, file)),
+      expected,
+      file + ' 用例数必须与 v1.0 基线一致（不得删除/合并行为断言）'
+    );
+  }
+  const metaCount = countTestNamesInFile(path.join(TESTS_DIR, 'meta-coverage.test.js'));
+  assert.ok(metaCount >= 10, 'meta-coverage 用例数应 ≥10（旧 6 + 新增 4），实际 ' + metaCount);
+
+  // 既有「配对失败」用例名保留（TH-04 豁免：既有测试名不改）
+  const failedNameCount = listTestFiles().reduce(function (sum, file) {
+    const source = fs.readFileSync(file, 'utf8');
+    return sum + (source.match(/test\(\s*['"][^'"]*配对失败[^'"]*['"]/g) || []).length;
+  }, 0);
+  assert.ok(failedNameCount >= 2, '既有「配对失败」用例名应保留（至少 state-machine/events 2 条），实际 ' + failedNameCount);
+
+  // 白名单文件登记（AC-COVERAGE §4）：仅内容/工程断言与元测试联动；行为文件不属白名单
+  const coverageText = readCoverage();
+  const whitelistFiles = ['cards.test.js', 'config.test.js', 'render-model.test.js', 'repo.test.js', 'meta-coverage.test.js'];
+  for (const file of whitelistFiles) {
+    assert.ok(coverageText.includes(file), 'AC-COVERAGE 白名单未登记: ' + file);
   }
 });

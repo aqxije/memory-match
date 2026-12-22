@@ -11,6 +11,7 @@
     var game = options.game;
     var renderer = options.renderer;
     var audio = options.audio || null; // 仅用于按钮点击音效
+    var actions = options.actions || {};
     if (!game) { throw new Error('[MM] Input requires game'); }
     if (!renderer) { throw new Error('[MM] Input requires renderer'); }
 
@@ -32,13 +33,15 @@
     function confirmRestart() {
       var state = game.getSnapshot().state;
       if (state !== 'playing' && state !== 'paused') { return; }
-      renderer.showConfirm('重开这一局吗？当前进度会清空。', function () { game.restart(); });
+      renderer.showConfirm('要重新开始这一局吗？当前进度会清空。', function () { game.restart(); });
     }
 
     function confirmClear() {
       var id = renderer.getLeaderboardDifficulty();
       var diff = root.MM.Core.Config.getDifficulty(id);
-      renderer.showConfirm('仅清空「' + (diff ? diff.name : '') + '」的记录吗？其他难度不受影响。', function () {
+      var mode = game.getSnapshot().mode || 'classic';
+      var message = root.MM.Core.RenderModel.buildClearBoardConfirm(mode, diff ? diff.name : '');
+      renderer.showConfirm(message, function () {
         game.clearLeaderboard(id);
         renderer.render(game.getSnapshot());
       });
@@ -63,7 +66,10 @@
 
     function onKeydown(event) {
       if (event.key === 'Escape') {
-        if (renderer.isConfirmOpen()) { renderer.cancelConfirm(); return; }
+        var top = renderer.getTopmostModal ? renderer.getTopmostModal() : (renderer.isConfirmOpen() ? 'confirm' : null);
+        if (top === 'confirm') { renderer.cancelConfirm(); return; }
+        if (top === 'dex') { if (actions.closeDex) { actions.closeDex(); } return; }
+        if (top === 'hint') { if (actions.closeHint) { actions.closeHint(); } return; }
         var state = game.getSnapshot().state;
         if (state === 'playing') { game.pause(); }
         else if (state === 'paused') { game.resume(); }
@@ -110,6 +116,7 @@
       click('btn-mute', function () { game.toggleMute(); });
       click('btn-mute-game', function () { game.toggleMute(); });
       click('btn-leaderboard', function () { game.openLeaderboard(); });
+      click('btn-dex', function () { if (actions.openDex) { actions.openDex(byId('btn-dex')); } });
 
       // 游戏
       click('btn-pause', function () { game.pause(); });
@@ -125,6 +132,7 @@
       click('btn-again', function () { game.restart(); });
       click('btn-change-diff', function () { game.goToMenu(); });
       click('btn-result-lb', function () { game.openLeaderboard(); });
+      click('btn-dex-result', function () { if (actions.openDex) { actions.openDex(byId('btn-dex-result')); } });
 
       // 排行榜页签
       var tabs = doc.querySelectorAll('[data-lb-difficulty]');

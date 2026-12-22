@@ -1,4 +1,4 @@
-/* MM · 动效（只动 transform/opacity；无循环动画；reduced-motion 全降级） */
+/* MM · 动效（恐龙翻翻乐主题；只动 transform/opacity；无循环动画；reduced-motion 全降级） */
 
 /* 翻牌过渡在 components.css 的 .card__inner 上（280ms） */
 
@@ -36,8 +36,11 @@
   100% { transform: translateY(0); }
 }
 
-/* 覆盖层淡入 */
+/* 覆盖层淡入（含暂停/结算/排行榜/图鉴） */
 .screen--overlay:not([hidden]) .panel { animation: mm-fade 180ms ease; }
+/* 本局新发现 / 图鉴集齐 / 已配对徽标轻弹（仅 transform/opacity） */
+.result__hatches:not([hidden]),
+.dex-allfound:not([hidden]) { animation: mm-pop 420ms var(--ease-out); }
 @keyframes mm-fade {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -60,6 +63,8 @@
   .card.is-matched,
   .star.is-on,
   .hud__combo.is-hot,
+  .result__hatches:not([hidden]),
+  .dex-allfound:not([hidden]),
   .screen--overlay:not([hidden]) .panel { animation: none; }
   .fx-p { display: none; }
   .hint { transition: none; }

@@ -1,4 +1,4 @@
-/* MM · 布局 / 响应式 / 安全区（render.md §4） */
+/* MM · 布局 / 响应式 / 安全区（恐龙翻翻乐主题；森林绿/蛋壳米白轻背景） */
 *,
 *::before,
 *::after { box-sizing: border-box; }
@@ -13,7 +13,8 @@ body {
   font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--ink);
-  background: var(--bg);
+  /* 轻背景：顶部淡森林绿 → 蛋壳米白；无图片/外链，低干扰 */
+  background: linear-gradient(180deg, #EFFAF4 0%, #FFF7F0 34%, #FFF7F0 100%) fixed var(--bg);
   -webkit-text-size-adjust: 100%;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
@@ -37,7 +38,7 @@ body {
   flex-direction: column;
 }
 
-/* 屏幕：同一时刻只显示一个（暂停/结算/排行榜为覆盖层） */
+/* 屏幕：同一时刻只显示一个（暂停/结算/排行榜/图鉴为覆盖层；图鉴 z-index 45 > 30 < confirm 50） */
 .screen {
   flex: 1 1 auto;
   min-height: 0;
@@ -68,6 +69,7 @@ body {
   background: rgba(255, 247, 240, 0.86);
   overflow-y: auto;
 }
+.screen--dex { z-index: 45; }
 
 /* 游戏页三段：HUD / 棋盘 / 底部按钮 */
 .hud {
@@ -109,7 +111,7 @@ body.needs-scroll .board-wrap {
   --cols: 4;
   --card-size: 64px;
   --gap: 8px;
-  --fs-emoji: calc(var(--card-size) * 0.55);
+  --fs-emoji: calc(var(--card-size) * 0.86);
   --fs-card-name: calc(var(--card-size) * 0.16);
   display: grid;
   grid-template-columns: repeat(var(--cols), var(--card-size));

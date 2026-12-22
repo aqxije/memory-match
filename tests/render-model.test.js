@@ -206,9 +206,10 @@ test('buildViewModel 初始 playing：screen/layout/HUD 文案/cards 字段完�
     assert.equal(viewCard.disabled, false);
     assert.equal(viewCard.symbolId, sourceCard.symbolId);
     const symbol = symbolOf(sourceCard.symbolId);
-    assert.equal(viewCard.emoji, symbol.emoji);
+    assert.deepEqual(viewCard.glyph, symbol.glyph, 'viewCard.glyph 必须与 face.glyph 一致');
+    assert.equal(viewCard.emoji, symbol.glyph.kind === 'emoji' ? symbol.glyph.text : '', 'emoji 为兼容字段：emoji 面=text、SVG 面为空串');
     assert.equal(viewCard.name, symbol.name);
-    assert.equal(viewCard.ariaLabel, '未翻开的卡片');
+    assert.equal(viewCard.ariaLabel, '未翻开的恐龙蛋');
     assert.equal(viewCard.ariaPressed, false);
     assert.equal(viewCard.tabIndex, 0);
     assert.equal(viewCard.labeled, vm.layout.cardSize >= 64, 'labeled 由 cardSize≥64 决定');
@@ -335,14 +336,24 @@ test('formatTime：mm:ss（分钟不补零、秒补零）', function () {
 });
 
 test('getSymbol：已知 id 查表，未知 id 兜底不抛异常（E8）', function () {
-  const dog = RM.getSymbol('dog');
-  assert.equal(dog.id, 'dog');
-  assert.equal(dog.emoji, '🐶');
-  assert.equal(dog.name, '小狗');
+  const trex = RM.getSymbol('trex');
+  assert.equal(trex.id, 'trex');
+  assert.equal(trex.name, '霸王龙');
+  assert.deepEqual(trex.glyph, { kind: 'svg', ref: 'dino-trex' });
+  assert.equal(trex.speciesId, 'trex');
+
+  const egg = RM.getSymbol('egg');
+  assert.equal(egg.id, 'egg');
+  assert.equal(egg.name, '恐龙蛋');
+  assert.deepEqual(egg.glyph, { kind: 'emoji', text: '🥚' });
+  assert.equal(egg.speciesId, 'oviraptor');
 
   const unknown = RM.getSymbol('no-such-symbol');
   assert.equal(unknown.id, 'no-such-symbol');
-  assert.equal(typeof unknown.emoji, 'string');
-  assert.equal(unknown.emoji.length > 0, true, '未知符号必须有兜底 emoji（不出现空白卡片）');
+  assert.equal(unknown.name, '未知');
+  assert.equal(unknown.speciesId, null);
+  assert.ok(unknown.glyph && typeof unknown.glyph === 'object', '未知符号必须有兜底 glyph（不出现空白卡片）');
+  assert.equal(unknown.glyph.kind, 'emoji');
+  assert.equal(unknown.glyph.text, '?');
   assert.equal(typeof unknown.name, 'string');
 });

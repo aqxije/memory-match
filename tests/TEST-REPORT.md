@@ -1,4 +1,57 @@
-# T5/T11 自动化测试运行报告（TEST-REPORT）
+# 自动化测试运行报告（TEST-REPORT）
+
+## v2.0 Phase 1（恐龙翻翻乐 · 主题 + M1 图鉴）· 2026-12-22
+
+| 项目 | 内容 |
+|---|---|
+| 任务 | T8 测试实现 · Phase 1（test-engineer） |
+| 分支/基线 | `feat/dino-theme`；Phase 0 `8e44fb2`（122/122）→ Phase 1 工作树 |
+| 环境 | Node.js v26.13.0；仓库根 `/home/l/文档/deepseek-harness/default-workspace` |
+| 命令 | `node --test tests/` |
+| 结果 | **tests 175 / pass 174 / fail 1**（唯一失败：TH-10 首屏体积 177,285B=173.1KB > 170KB，已报 Lead 裁决、未改阈值；其余全绿；裁决后复测更新） |
+| 约束 | 无 DOM、无真实 sleep、无网络；假时钟/固定种子/fake storage；零第三方依赖 |
+
+### 运行证据
+
+```text
+$ node --test tests/
+ℹ tests 175
+ℹ pass 174
+ℹ fail 1
+$ echo $?
+1   # 仅 TH-10 体积：177285 bytes > 174080（待 Lead 裁决；未改阈值）
+```
+
+- Phase 0 纯搬移验收：`8e44fb2 refactor(dino): Phase 0 pure move — event-bus + glyph-view`；`git diff 2d64e6a..8e44fb2 -- tests/` 为空；`node --test tests/` → 122/122、exit 0。
+- 逐文件用例数（合计 175）：cards 8、catalog 13、config 8、dex 14、events 11、leaderboard 14、meta-coverage 10、render-model 21、render-model-dino 10、repo 7、scoring 7、settings 8、stars 6、state-machine 17、theme-copy 5、timer 9、wiring 7。
+
+### 既有 122 条影响（白名单 11–14 条；行为断言零放宽）
+
+- **必改/扩展（10）**：`cards` AC-14 符号池 emoji→glyph 非空；`render-model`「初始 playing」（`glyph` + `emoji` 兼容 + 背面 aria「未翻开的恐龙蛋」）与「getSymbol」（trex/egg + 未知兜底）；`repo` AC-57（`requireCore` 扩 catalog/event-bus/dex + 新 core 导出断言）；`meta-coverage` 6→10 联动（新 AC 清单/parser/统计/文件/4 新用例）。
+- **允许改（1，本 Phase 未改）**：`config`「符号池 24 个且 id/emoji/name 完整」保留（24 计数/id 唯一不动；glyph 断言归 cards/catalog）。
+- **条件（3，预计不改，本 Phase 未改）**：`render-model` aria/disabled、HUD 更新、最佳分文案（SPEC 保留原口径）。
+- **零修改（108）**：state-machine 17、events 11、scoring 7、stars 6、leaderboard 14、settings 8、timer 9、cards 其余 7、config 其余 7、render-model 其余 16、repo 其余 6。`REG-02` 元测试锁定上述文件用例数基线，并保留既有「配对失败」用例名（TH-04 豁免）。
+- **测试侧校准（非放宽）**：`repo.test` 外部 URL 白名单修正为完整 `http(s)://www.w3.org/` 命名空间（原 allow 逻辑误伤 SVG `xmlns`；仍禁其他外链）；`wiring` SYM-03 允许吉祥物 `mascot-jiao`（只锁 18 个 `dino-*`）；`meta` 放行旧 `AC-xx` 行。
+
+### 新增测试（6 个文件 53 条，含 meta 增补 4 条）
+
+- 新 5 文件 49 条：`catalog.test.js` 13（18 物种/24 池/28 face/10 对/兜底/speciesIdsForCards）、`dex.test.js` 14（collect 单数/幂等/持久化/损坏/写失败/clear 隔离/降级）、`render-model-dino.test.js` 10（getSymbol/glyph+aria/buildDexViewModel/buildHatchSummary/播报纯函数/resolveModal/经典 VM）、`wiring.test.js` 7（脚本序/boot/sprite/体积行数/键/README/非目标）、`theme-copy.test.js` 5（品牌/负向词/旧词/文案表/音效静态）。
+- `meta-coverage.test.js` 6→10：新 AC 收录（REG-06）、[M] V# 映射（REG-07）、强校验保持（REG-08）、行为断言基线保护（REG-02）。
+- AC 映射见 `tests/AC-COVERAGE.md`：Phase 1 当前 **[L] 62 行**（旧 39 + 新 23）+ **[M] 19 行**；最终 [L] 77 行（旧 39 + [L] 30 + [L+M] 8）+ [M] 19 行；Phase 2（M3 7 + REG-01/03/04）与 Phase 3（M8 5）补齐。
+
+### 失败归因（当前）
+
+- **唯一红：TH-10 首屏体积**（实现侧体积，非测试错误、非行为放宽）：统一口径 `index.html + styles/*.css×4 + 20 个 <script src>` 未压缩 = **177,285 B = 173.1 KB**；预算 170 KB（174,080 B）→ 超 **3,205 B ≈ 3.1 KB（1.8%）**。构成：index 39,720（sprite 27,226 + 非 sprite 12,494）+ 脚本 120,967（render.js 22,345、game 17,412、render-model 14,943、main 8,901、catalog 8,367、dex-view 6,840、其余 42,159）+ CSS 16,598。其余 TH-10 项通过：sprite 27,226 ≤60KB、单 symbol 最大 1,984 ≤3KB、单文件最大 render.js 498 行 ≤500。已报 Lead 裁决（建议：A 精简 sprite ~3.2KB / B 压 CSS·HTML 空白 / C 预算 170→175KB / D 瘦身注释），**阈值未改**；裁决后复测并更新本表。
+- 过程中已解决（实现未完成，非逻辑缺陷）：缺 `src/dex-view.js`、main.js boot/接线、README 重写、4 句文案（确定清空图鉴吗/只会清空图鉴/确定清空/设备降级提示）；实现侧补齐后 174/175 绿。`catalog`/`dex` 契约首次运行即通过（catalog+dex 27/27；视图 66/66）。
+
+### 待 Phase 2/3
+
+- Phase 2（M3）：`related-deck.test.js`、`storage-redirect.test.js`、`game-seams.test.js` + `render-model-dino`/`wiring`/`theme-copy` 的 M3 用例 + AC-COVERAGE M3 7 行 + REG-01/03/04；Phase 3（M8）：`daily.test.js` + 相关用例 + M8 5 行（砍 M8 则 N/A）。
+- `[M]` 人工核验：按 `docs/arch/dino-verification.md` V1–V15 执行；证据存 `reviews/dino/`（本测试侧不替代人工核验）。
+
+---
+
+# v1.0 归档 · T5/T11 自动化测试运行报告（TEST-REPORT）
 
 | 项目 | 内容 |
 |---|---|

@@ -137,13 +137,16 @@ function expectedFullComboScore(pairs) {
 function requireCore() {
   return {
     rng: require('../../src/core/rng.js'),
+    catalog: require('../../src/core/catalog.js'),
     config: require('../../src/core/config.js'),
     deck: require('../../src/core/deck.js'),
     scoring: require('../../src/core/scoring.js'),
     timer: require('../../src/core/timer.js'),
     leaderboard: require('../../src/core/leaderboard.js'),
     settings: require('../../src/core/settings.js'),
+    eventBus: require('../../src/core/event-bus.js'),
     game: require('../../src/core/game.js'),
+    dex: require('../../src/core/dex.js'),
   };
 }
 

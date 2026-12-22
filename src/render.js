@@ -62,6 +62,7 @@
     var lastAnnounceAt = 0;
     var hintTimer = null;
     var hintHideTimer = null;
+    var dexView = null; var hintView = null;
     var inertSupported = !!(el.game && 'inert' in el.game);
     var fallbackInertNodes = [];
     function selectedDiffButton() {
@@ -154,7 +155,7 @@
         if (!btn || !diff) { continue; }
         var best = game.getBestScore(ids[i]);
         btn.setAttribute('aria-pressed', ids[i] === snap.difficultyId ? 'true' : 'false');
-        btn.setAttribute('aria-label', diff.name + '，' + diff.cols + '×' + diff.rows + '，' + diff.pairs + ' 对，最佳 ' + best + ' 分');
+        btn.setAttribute('aria-label', diff.name + (btn.getAttribute('data-theme') ? ' · ' + btn.getAttribute('data-theme') : '') + '，' + diff.cols + '×' + diff.rows + '，' + diff.pairs + ' 对，最佳 ' + best + ' 分');
         var bestEl = btn.querySelector('[data-best]');
         if (bestEl) { bestEl.textContent = '最佳 ' + best + ' 分'; }
       }
@@ -216,6 +217,7 @@
       var input = layoutInputs();
       input.grid = { cols: 1, rows: 1 }; // 由 buildViewModel 内部按难度覆盖
       input.reducedMotion = false;
+      input.hintExpanded = !!(hintView && hintView.isOpen());
       return RM.buildViewModel(snap, input);
     }
     function renderHudVm(hud) {
@@ -235,7 +237,7 @@
       }
     }
     function boardSignature(snap) {
-      var sig = snap.difficultyId + ':' + snap.cards.length;
+      var sig = (snap.mode || 'classic') + ':' + snap.difficultyId + ':' + snap.cards.length;
       for (var i = 0; i < snap.cards.length; i += 1) { sig += ',' + snap.cards[i].pairId; }
       return sig;
     }
@@ -278,7 +280,7 @@
         refs.btn.setAttribute('aria-pressed', view.ariaPressed ? 'true' : 'false');
         if (view.disabled) { refs.btn.setAttribute('aria-disabled', 'true'); }
         else { refs.btn.removeAttribute('aria-disabled'); }
-        Glyph.apply(refs.sym, view.emoji);
+        Glyph.apply(refs.sym, view.glyph);
         if (refs.name.textContent !== view.name) { refs.name.textContent = view.name; }
       });
     }
@@ -323,7 +325,7 @@
       if (el.resultEncourage) {
         if (stars === 1) { el.resultEncourage.textContent = '慢慢来，你已经很棒了！'; el.resultEncourage.hidden = false; }
         else if (stars === 2) { el.resultEncourage.textContent = '很接近啦，再试一次！'; el.resultEncourage.hidden = false; }
-        else { el.resultEncourage.hidden = true; }
+        else { el.resultEncourage.textContent = '太厉害啦！恐龙们都为你欢呼！'; el.resultEncourage.hidden = false; }
       }
     }
     function renderLeaderboard() {
@@ -432,11 +434,15 @@
       return currentLayout;
     }
     function isConfirmOpen() { return !!(el.confirm && !el.confirm.hidden); }
-    function showConfirm(message, onOk) {
+    function setDexView(view) { dexView = view || null; }
+    function setHintView(view) { hintView = view || null; }
+    function getTopmostModal() { return RM.resolveModal({ confirmOpen: isConfirmOpen(), dexOpen: !!(dexView && dexView.isOpen()), hintOpen: !!(hintView && hintView.isOpen()) }); }
+    function showConfirm(message, onOk, okText) {
       if (!el.confirm) { if (onOk) { onOk(); } return; }
       confirmCallback = onOk || null;
       confirmReturnFocus = doc.activeElement;
       if (el.confirmText) { el.confirmText.textContent = message; }
+      if (el.confirmOk) { el.confirmOk.textContent = okText || '确定'; }
       el.confirm.hidden = false;
       focus(el.confirmCancel);
     }
@@ -482,6 +488,7 @@
       closeConfirm: closeConfirm,
       cancelConfirm: cancelConfirm,
       isConfirmOpen: isConfirmOpen,
+      setDexView: setDexView, setHintView: setHintView, getTopmostModal: getTopmostModal,
       setLeaderboardDifficulty: setLeaderboardDifficulty,
       getLeaderboardDifficulty: function () { return lbDifficulty; },
       getLayout: function () { return currentLayout; }

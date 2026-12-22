@@ -1,20 +1,25 @@
-# T5/T11 自动化测试 · [L] AC 覆盖映射（AC-COVERAGE）
+# T5/T8 自动化测试 · AC 覆盖映射（AC-COVERAGE）
 
 > 交付：tests/（Node 内置 node:test，零第三方依赖，无 DOM）
-> 权威：docs/spec/SPEC.md v1.0 §8（AC-01~AC-63）、docs/arch/logic.md v1.2（接口唯一权威，§14 测试缝、§15 AC 映射）
+> 权威：docs/spec/SPEC-dino.md v2.0 §4（49 条 AC：TH 10 / SYM 8 / M1 9 / M3 8 / M8 6 / REG 8；[L] 30 / [M] 11 / [L+M] 8）、docs/arch/dino-design.md、docs/arch/dino-verification.md
 > 运行命令：`node --test tests/`（仓库根执行，退出码 0 即全绿）
+> Phase 口径：v1.0 旧 39 条 [L] AC 全部保留；v2 分 Phase 增量收录——**当前 Phase 1（主题+M1）已映射 [L] 62 行（旧 39 + 新 23）与 [M] 19 行**；Phase 2（M3）与 Phase 3（M8）补齐后最终 **[L] 77 行**（旧 39 + [L] 30 + [L+M] 8）与 **[M] 19 行**（11 [M] + 8 [L+M]）。
 > 假 timer 口径：SPEC §13.1 I-01 / logic.md §7.2 —— 二翻后不推进时钟 → flipCount=2/LOCKED；advance(0) → 判定执行；AC-10 再 advance(800) → 翻回。
 
 ## 1. 覆盖总览
 
 | 项目 | 值 |
 |---|---|
-| [L] AC 总数 | 39（AC-01~04、06~23、25~31、33/34、36~39、56~58、63） |
-| 测试文件 | 12 个用例文件 + 5 个 helpers |
-| 用例数 | 122（T11 补齐后：+render-model 单测 21、+全仓安全扫描 2、+元测试增强 2；首轮 93 为 DEF-001 修复前口径，T5 完成时 97） |
-| 断言方式 | 全部在 Node 无 DOM 环境；时间用假时钟推进，不依赖真实 sleep；随机用固定种子 |
+| 用例数 | 175（旧 122 + Phase 1 新增 49 + meta 增补 4；Phase 2/3 增加后同步） |
+| 测试文件 | 17 个用例文件 + 5 个 helpers（Phase 2/3 增 related-deck/storage-redirect/game-seams/daily → 21） |
+| [L] AC | 62（旧 39 + Phase 1 新增 23；最终 77 = 旧 39 + [L] 30 + [L+M] 8） |
+| [M] AC | 19（11 [M] + 8 [L+M]；Phase 1 已含全部 19 行） |
+| 断言方式 | 全部在 Node 无 DOM 环境；时间用假时钟推进，不依赖真实 sleep；随机用固定种子；存储用 fake storage |
+| Phase 进度 | Phase 1 已映射：TH 7 / SYM 6 / M1 6 / REG 4；待 Phase 2：M3 7 + REG-01/03/04；待 Phase 3：M8 5 |
 
-## 2. 逐条映射
+## 2. [L] 自动映射
+
+### 2.1 旧 39 条 [L] AC（v1.0，全部保留；行为断言零修改）
 
 | AC | 判定口径摘要 | 测试文件 | 关键用例 |
 |---|---|---|---|
@@ -58,24 +63,66 @@
 | AC-58 | 单条命令全绿 + 覆盖映射完整（本文件被元测试校验：AC 编号/文件/用例名/统计一致性） | tests/meta-coverage.test.js + 全量运行 | 「AC-58 覆盖映射完整…」「AC-58 映射的测试文件存在…」「AC-58 覆盖表关键用例名与真实 test() 名称一致…」「AC-58 AC-COVERAGE 顶部统计与实际一致…」 |
 | AC-63 | playing + hidden → paused、计时冻结；visible 不自动继续 | tests/state-machine.test.js | 「AC-63 切后台自动暂停…」「AC-63 非 PLAYING 时切后台…」 |
 
-## 3. 辅助测试（非 AC 直接映射，支撑契约与回归）
+### 2.2 新增 [L]/[L+M] 映射（Phase 1：TH / SYM / M1 / REG）
 
-| 主题 | 文件 | 说明 |
-|---|---|---|
-| 假时钟契约（§4.3） | tests/timer.test.js | advance(0) 执行 0ms 任务、按 at 升序、clearTimeout、回调内再调度 |
-| timer.js createTimer 注入 | tests/timer.test.js | 注入 now/setTimeout/clearTimeout 后完全可控 |
-| judgeDelayMs/tick/定时器泄漏 | tests/timer.test.js | 判定延迟可配、tick 250ms、重开/换难度/回菜单/通关 pendingCount=0 |
-| 事件顺序（§11.2） | tests/events.test.js | flip→match/mismatch→hide；最后一对 flip→match→state→won；重开/换难度/静音 |
-| 订阅规则（§11.3） | tests/events.test.js | 取消订阅、通配 *、异常隔离 onError、重入 busy |
-| 状态迁移矩阵（§6.4） | tests/state-machine.test.js | 非法调用 invalid-state / not-playing |
-| 边界 E1–E5（SPEC §10） | tests/state-machine.test.js | LOCKED 连点、双击同张、点已配对、暂停点牌、结算点棋盘 |
-| 排行榜清空/副本 | tests/leaderboard.test.js | clear/clearAll/getBoards/list 返回副本 |
-| 全仓安全约束（S-05/Q-11） | tests/repo.test.js | index.html + src/**/*.js 排除注释后无 eval/new Function/innerHTML/fetch/XMLHttpRequest/import(/外部URL/type=module；styles 无外部 URL |
-| 纯视图模型（I-08/Q-27） | tests/render-model.test.js | computeLayout 多视口/难度/安全区/boardPad/边界；buildViewModel 卡片 aria/disabled、HUD 文案、overlay、muted、liveText；formatTime/getSymbol |
-| AC-07 事件面（I-15/Q-28） | tests/state-machine.test.js | 未推进时钟时 recorder 无 match/mismatch；advance(0) 后恰好一次判定事件 |
-| 元测试增强（I-07） | tests/meta-coverage.test.js | 「关键用例」列用例名与真实 test() 名称比对（支持「…」前缀）；统计行与实际文件/用例数比对 |
+| AC | 判定口径摘要 | 测试文件 | 关键用例 |
+|---|---|---|---|
+| TH-01 | 品牌/标题/meta/首页/错误页/README 统一；用户可见文案无旧主题词/旧符号 | tests/theme-copy.test.js | 「TH-01 品牌：…」 |
+| TH-02 | 难度主名/网格/阈值/满分不变；副标四值独立 `diff__theme` 不改 `DIFFICULTIES.name`/经典 HUD | tests/render-model-dino.test.js、tests/theme-copy.test.js | 「TH-02/TH-04 经典主题 VM…」「TH-04/TH-02 主题/M1/经典文案表关键句…」 |
+| TH-03 | 24 池渲染为 face glyph（18 SVG+6 emoji）；卡片 VM `glyph`+`emoji` 兼容；背面 aria「未翻开的恐龙蛋」；未知兜底非空 | tests/render-model-dino.test.js | 「TH-03 卡片 VM glyph/emoji 透传…」 |
+| TH-04 | 用户可见文案（index+src 去注释）主题化且无负向词；文案表关键句；无 M4 入口/文案 | tests/theme-copy.test.js、tests/render-model-dino.test.js | 「TH-04 负向词扫描（C6）…」「TH-04/TH-01/SYM-08 旧主题词…」「TH-04/TH-02 主题/M1/经典文案表关键句…」「M3-06/TH-04 播报与文案纯函数…」 |
+| TH-05 | 音效仅 WebAudio 合成（AudioContext/webkitAudioContext）；flip/match/mismatch/win/button 键；无外部音频；静音持久化沿用 AC-39 | tests/theme-copy.test.js | 「TH-05 音效静态契约：…」 |
+| TH-09 | README 与实现一致（主名/副标/24 池/图鉴/新键/艺术化非科学复原/Emoji 11.0/已知限制/非目标句/测试命令） | tests/wiring.test.js | 「TH-09 README 同步：…」 |
+| TH-10 | 脚本序/boot 一致；sprite 覆盖；体积/行数；新键约束/无 mm.v1.dino.*；核心模块可 require | tests/wiring.test.js | 「TH-10 脚本序=期望序…」「TH-10 boot 清单一致…」「TH-10 体积/行数…」「TH-10/REG-05 依赖与键…」 |
+| SYM-01 | 18 物种冻结内容/字段合法/事实红线；10 对覆盖 10 物种、其余 8 物种无关联面 | tests/catalog.test.js | 「SYM-01 18 物种与 SPEC §2.1 完全一致…」「SYM-01 物种字段合法…」「SYM-01 事实红线…」「SYM-01 10 对覆盖 10 个物种…」 |
+| SYM-02 | FACES=28=18+6+4；face id 唯一/字段完整；CLASSIC_SYMBOLS=24 顺序；config.SYMBOLS 同引用；环境/关联面归属 emoji | tests/catalog.test.js | 「SYM-02 FACES=28…」「SYM-02 恐龙面与 18 物种一一对应…」「SYM-02 6 环境面归属与 emoji…」「SYM-02 4 新增关联面归属与 emoji…」「SYM-02 CLASSIC_SYMBOLS=24…」 |
+| SYM-03 | 内联 SVG sprite 覆盖 18 个 dino-<id>；viewBox 0 0 64 64；aria-hidden；无 script/foreignObject/image/外部 href；emoji 面不走 SVG | tests/wiring.test.js | 「SYM-03 sprite 覆盖：…」 |
+| SYM-04 | RELATION_PAIRS=10 与 SPEC §2.3 一致；10 物种/10 关联面互异；6 环境+4 新增；每对两面互异同 speciesId | tests/catalog.test.js | 「SYM-04 RELATION_PAIRS=10 与 SPEC §2.3 完全一致…」 |
+| SYM-07 | getFace/getSpecies 查表与未知兜底；getSymbol 全域查 + 未知兜底 glyph 非空 | tests/catalog.test.js、tests/render-model-dino.test.js | 「SYM-07 getFace/getSpecies…」「SYM-07 getSymbol 主题化…」 |
+| SYM-08 | 旧 24 符号（除复用 fish）不在池/FACES；无旧主题词/旧水果动物 emoji；旧 fish 复用为环境面 | tests/catalog.test.js、tests/theme-copy.test.js | 「SYM-08 旧符号/旧主题词无残留…」「TH-04/TH-01/SYM-08 旧主题词与旧符号扫描…」 |
+| M1-01 | collect(speciesId) 单数：首次 isNew/count=1/firstAt；重复 count+1；未知忽略；每 match +1、同对 1 次 | tests/dex.test.js | 「M1-01 初始/旧档…」「M1-01 首次收集…」「M1-01 重复收集幂等…」「M1-01 未知/非法…」 |
+| M1-02 | 环境/关联面归属物种（6 环境+4 新增）；speciesIdsForCards 去重；环境元素不入库 | tests/catalog.test.js、tests/dex.test.js | 「M1-02/M3-08 speciesIdsForCards…」「M1-02/M3-08 环境/关联面归属…」 |
+| M1-03 | 持久化 schema；损坏/版本/字段错/未知 id 清洗；写失败内存降级；get() 副本 | tests/dex.test.js | 「M1-03 持久化与 schema…」「M1-03 损坏 JSON/非对象…」「M1-03 单条非法…」「M1-03 写抛异常…」「M1-03 get() 返回副本…」 |
+| M1-04 | clear 仅清 mm.v1.dex；经典/设置/assoc/daily 逐字节不变；removeItem 抛不抛；可重收 | tests/dex.test.js | 「M1-04/REG-03 clear…」「M1-04 clear 异常与重收…」 |
+| M1-05 | storage 缺失/抛异常→内存收集不抛；不写任何排行榜/设置键；不改变计分/榜 | tests/dex.test.js | 「M1-05 存储缺失/降级与隔离…」 |
+| M1-06 | buildDexViewModel 严格 6 字段/18 槽/未发现不泄露/已发现 partner；18 全齐数据面 | tests/render-model-dino.test.js、tests/dex.test.js | 「M1-06 buildDexViewModel 初始…」「M1-06 buildDexViewModel 已发现/全齐…」「M1-06 buildDexViewModel 边界…」「M1-06 18 槽/全齐…」 |
+| REG-02 | 既有 122 白名单/行为断言零放宽：基线用例数不减少、既有「配对失败」用例名保留、白名单登记 | tests/meta-coverage.test.js | 「REG-02 行为断言基线保护：…」 |
+| REG-05 | 安全/工程：全仓扫描（repo 自动覆盖新文件）；新 core 可 require；脚本序/boot/键约束 | tests/wiring.test.js | 「TH-10/REG-05 依赖与键…」 |
+| REG-06 | 新 AC 收录完整（[L] 行数/编号唯一/[M] 表 19 行/旧 39 不丢失）；AC-COVERAGE/TEST-REPORT 更新 | tests/meta-coverage.test.js | 「AC-58/REG-06 新增 AC 收录完整：…」 |
+| REG-08 | 交付门槛：强校验保持、统计/用例名/文件/helpers 一致、全量 node --test 退出码 0 | tests/meta-coverage.test.js | 「AC-58/REG-08 强校验保持：…」 |
 
-## 4. helpers（tests/helpers/）
+## 3. [M] / [L+M] 人工核验映射（19 行；Phase 1 已全量登记）
+
+| AC | 人工核验要点 | 核验清单项（V#） | 自动化辅助证据/备注 |
+|---|---|---|---|
+| TH-01 | 品牌/标题/meta/首页/错误页/README 新增改写段；无旧主题词；不出现 M4 文案 | V13、V14 | theme-copy [L]；README 人工复核（C6） |
+| TH-03 | 24 池渲染为 face（18 SVG+6 emoji）；大卡中文名；牌背蛋+深色「?」；未知兜底；无旧符号残留 | V1、V8、V10、V14 | render-model-dino + wiring [L] |
+| TH-05 | 音效主题映射；静音持久化；首次手势前不发声；WebAudio 不可用/被拒静默降级；无外部音频 | V8、V13 | theme-copy 音效静态 [L] + settings AC-39 |
+| TH-06 | 孵化/庆祝/错配温和；prefers-reduced-motion 无粒子/抖动/星星、翻牌即时；规则/计分/计时/星级不变 | V8、V9 | 规则/计时由既有 timer/scoring 用例兜底 |
+| TH-07 | 键盘全流程/焦点可见/aria-live/inert/≥44px；360×640、320×568 无横向滚动；640×360 横屏既有行为 | V1、V7、V8、V11 | computeLayout/render-model [L] + 人工 |
+| TH-08 | 配色/轻背景/吉祥物/牌背/结算/空榜/错误页；无恐怖刺眼元素；320/360 不溢出；SVG 无破图 | V1、V10、V14 | 美术样张门禁 docs/art/ |
+| TH-10 | 零依赖/零网络/file://；安全扫描；脚本序/boot；性能/无新增定时器；体积预算 | V13、V15 | wiring + repo + timer [L] |
+| SYM-03 | sprite 覆盖 18 dino；无 script/foreignObject/外部 href；createElementNS+use+aria-hidden；Chrome 渲染 | V1、V10、V13 | wiring [L]；Chrome 人工 |
+| SYM-05 | 18 恐龙 44/53/96px+灰度可辨（兽脚 6/长颈 2/装甲 2）；不单靠颜色；6 环境+4 关联 emoji 语义清晰 | V10、V14 | 样张门禁 + Lead read_image |
+| SYM-06 | 18 条事实/食性/年代准确适龄、无电影桥段；艺术化非科学复原标注；审校记录 | V14 | catalog 事实红线 [L] + 人工审校 |
+| M1-07 | 图鉴 overlay：菜单/结算入口；dialog；背景 inert；Tab 环；Esc 优先级 confirm>dex>hint>FSM；焦点回触发；360px 可滚；进入 playing 强制关闭 | V3、V6、V7、V8 | resolveModal [L] |
+| M1-08 | 清空图鉴 UI 流：confirm 叠 dex（z 50>45）、取消安全、确认后保持打开重渲染为空、仅清 dex、焦点回清空按钮 | V3、V6 | clear 隔离 [L] |
+| M1-09 | 孵化反馈/本局新发现/播报合并（首次发现并入配对、不二次；最终对不截断）；静音/减少动效可理解 | V3、V8 | buildHatchSummary/buildMatchAnnouncement [L] |
+| M3-05 | 默认 classic 恒等；切模式重建实例+棋盘；重开/再来保持 assoc；返回菜单 activeMode 保持 assoc；D4 aria-disabled+说明+no-op+播报、切回恢复 | V4、V12 | game-seams/storage-redirect（Phase 2 [L]） |
+| M3-07 | 入口/规则行+配对提示按钮（aria-expanded/controls）；覆盖层绝对定位不挤压（360×640 D3/320×568 ≥44px）；自动收起静默；Esc confirm>dex>hint>FSM；非模态；长名称/错配提示/关联榜 | V4、V6、V8 | hint VM/静态/布局不变量（Phase 2 [L]） |
+| M8-05 | 入口「今日挑战」+今日状态；固定 normal；同日重开同牌局；不写任何榜；结算今日最佳/隐藏排行榜/不显示新纪录；无断签/提醒；返回重置 classic | V5 | buildDailySummary（Phase 3 [L]） |
+| M8-06 | 日期边界/时钟调整不崩；损坏新键不影响开局；未交付时 README 标注、无半成品入口；回归全绿 | V5、V12 | daily/game-seams（Phase 3 [L]） |
+| REG-07 | 浏览器人工核验（清单+截图）：经典/主题/视口/SVG/图鉴/孵化/M3/模式切换/老存档/M8/性能/控制台 | V1、V2、V3、V4、V5、V6、V7、V8、V9、V10、V11、V12、V13、V14、V15 | 全量 [L] 证据 + reviews/dino/VERIFY-REPORT.md |
+| REG-08 | 交付门槛：node --test 全绿 exit 0；README/AC-COVERAGE/TEST-REPORT 一致；用户可见文案无负面词；单文件≤500；双评审+Lead 签核 | V15 | meta 强校验 [L] + 人工签核 |
+
+## 4. 辅助测试、白名单与元测试（REG-02 / REG-06 / REG-08）
+
+- **白名单（REG-02；11–14 条）**：仅 `cards.test.js`（AC-14 符号池 emoji→glyph）、`config.test.js`（AC-14 标题/字段允许改，可保留）、`render-model.test.js`（初始 playing/glyph+aria、getSymbol；另 3 条条件项）、`repo.test.js`（AC-57 扩展新 core require）、`meta-coverage.test.js`（新 AC 清单/统计/解析器/4 条新增）为有意更新；`cards`/`config`/`render-model`/`repo` 的行为断言零修改；既有测试名「配对失败」等不改（TH-04 豁免）；`tests/` 不参与负向词扫描。
+- **元测试**：`REQUIRED_L_ACS`（62，最终 77）、`REQUIRED_M_ACS`（19）、`DUAL_ACS`（8）、`EXPECTED_FILES`（17，最终 21）；行数=常量数、AC 唯一、文件存在且含 AC、关键用例名=真实 `test()`、统计（用例数/测试文件/helpers/[L] AC/[M] AC）一致、[M] V# 校验；旧 39 条不丢失；强校验只增不减。
+- **Phase 2/3 待补**：M3-01/02/03/04/06/08 与 M3-05 的 [L] 行（related-deck/storage-redirect/game-seams/render-model-dino/wiring/theme-copy）；M8-01/02/03/04/06 的 [L] 行（daily/game-seams/render-model-dino/wiring）；REG-01/03/04 的 [L] 行（game-seams/storage-redirect/dex）。补齐后 [L] 77 行、用例约 215、文件 21。
+- **辅助测试**：假时钟契约、状态迁移矩阵、边界 E1–E5、事件顺序/订阅/重入、安全扫描、全仓零依赖、布局算法等（见 §2.1 映射）。
+
+## 5. helpers（tests/helpers/）
 
 | 文件 | 契约 |
 |---|---|
@@ -85,13 +132,3 @@
 | recorder.js | createRecorder(game)：subscribe('*') 收集事件，names/of/last/clear |
 | harness.js | setup()（假时钟+种子随机+假 storage+固定 wallNow）、牌组操作、playAllPairs、expectedFullComboScore、requireCore（无兼容垫片，直接调用 logic.md 冻结签名） |
 
-## 5. T11 补齐记录（评审问题 → 测试侧修复）
-
-| 评审项 | 问题 | 修复 |
-|---|---|---|
-| I-06 / Q-12 | AC-COVERAGE 统计陈旧（93/10+6） | 更新为 122 用例 / 12 用例文件 / 5 helpers，并注明首轮 93 为 DEF-001 修复前口径；元测试新增统计一致性校验防复发 |
-| I-07 | 元测试只校验 AC 编号与文件名 | 新增「关键用例」列用例名与真实 test() 名称比对（支持「…」前缀）+ 映射文件内确实出现该 AC 编号 |
-| I-08 / Q-27 | render-model 纯函数无单测 | 新增 tests/render-model.test.js（21 条）：computeLayout 360×640/320×568/1280×800/横屏/安全区/boardPad/边界；buildViewModel 卡片 aria/disabled、HUD、overlay、muted、liveText |
-| S-05 / Q-11 | 安全扫描只覆盖 src/core | tests/repo.test.js 扩到 index.html + src/**/*.js（排除注释）匹配 eval/new Function/innerHTML/fetch/XMLHttpRequest/import(/外部URL/type=module；styles 无外部 URL |
-| I-15 / Q-28 | AC-07 缺事件面断言 | AC-07 用例加 recorder：未推进时钟无 match/mismatch；advance(0) 后恰好一次判定事件 |
-| Q-13 | harness 兼容垫片掩盖实现漂移 | 删除 symbolList/createDeckCompat/addEntry；直接调用 createDeck({pairs,rng})、SYMBOLS、leaderboard.add(id,entry) |

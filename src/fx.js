@@ -4,7 +4,7 @@
   root.MM = root.MM || {};
   root.MM.Platform = root.MM.Platform || {};
 
-  var COLORS = ['#FF8FA3', '#7ED9C3', '#FFD166', '#A0C4FF'];
+  var COLORS = ['#FFD166', '#7ED9C3', '#FFB3C6', '#A0C4FF'];
   var MAX_LIVE = 120;
 
   function createFx(options) {

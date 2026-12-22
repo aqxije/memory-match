@@ -1,24 +1,36 @@
-/* MM · 设计令牌（render.md §3.2/§3.3） */
+/* MM · 设计令牌（恐龙翻翻乐主题；对比度实测见 docs/art/dino-art-notes.md） */
 :root {
-  --bg: #FFF7F0;
+  /* 色板：森林绿 / 火山橙 / 沙土黄 / 天空蓝 / 蛋壳米白（≥4 色；正文 ink 对 bg 10.4:1） */
+  --bg: #FFF7F0;             /* 蛋壳米白 */
   --surface: #FFFFFF;
+  --tile: #FFFDF9;
+  --line: #F0E2D0;
+  --faint: #8A8496;
   --ink: #3D3A4B;
   --ink-soft: #5B5568;
-  --primary: #FF8FA3;
+  --primary: #FFC857;        /* 沙漠暖黄按钮；ink 文字 7.17:1 */
   --mint: #7ED9C3;
-  --mint-ink: #2F7A63;
+  --mint-ink: #1F5E4C;       /* 配对/已发现强调；白底 7.6:1 */
   --yellow: #FFD166;
-  --sky: #A0C4FF;
-  --card-back: #FFB3C6;
-  --card-back-2: #FFC9D6;
+  --sky: #BFE0FF;            /* HUD 难度胶囊；ink 8.04:1 */
+  --sky-ink: #1F5E8C;
+  --forest: #2F7A63;
+  --forest-soft: #E8F6F0;
+  --leaf: #4AA347;
+  --card-back: #D7F4EA;      /* 牌背 B · 薄荷裂纹蛋（门禁选定） */
+  --card-back-2: #BFEBDD;
+  --card-crack: #4F9C86;
+  --card-dot-1: #FFF9EE;
+  --card-dot-2: #FFB3C6;
+  --card-dot-3: #FFD166;
   --focus: #3D3A4B;
   --warn-ink: #B45309;
-  --warn-soft: #FFE3E3;
+  --warn-soft: #FFF1DC;
 
-  --diff-easy: #DFF7EF;
-  --diff-normal: #E3EEFF;
-  --diff-hard: #FFF1C9;
-  --diff-challenge: #FFE0E7;
+  --diff-easy: #DFF7EF;      /* 蛋壳 */
+  --diff-normal: #E3F0FF;    /* 小恐龙 */
+  --diff-hard: #FFF1C9;      /* 大恐龙 */
+  --diff-challenge: #FFE0E7; /* 恐龙之王 */
 
   --radius-card: clamp(12px, 2.5vmin, 20px);
   --radius-panel: 24px;
