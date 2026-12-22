@@ -39,11 +39,9 @@
     var timer = options.timer || Timer.createTimer();
     var seed = options.seed != null ? options.seed : null;
     var rng = options.rng || (seed != null ? Rng.createSeededRng(seed) : Math.random);
-    // 接缝（经典默认恒等）：deckFactory 换牌组工厂；mode 只读标签；createRng 每轮重播种；initialDifficulty 不写 settings
+    // 接缝（经典默认恒等）：deckFactory 换牌组工厂；mode 只读标签（assoc / classic）
     var deckFactory = typeof options.deckFactory === 'function' ? options.deckFactory : Deck.createDeck;
-    var createRng = typeof options.createRng === 'function' ? options.createRng : null;
-    var mode = options.mode === 'assoc' ? 'assoc' : (options.mode === 'daily' ? 'daily' : 'classic');
-    var initialDifficulty = typeof options.initialDifficulty === 'string' ? options.initialDifficulty : null;
+    var mode = options.mode === 'assoc' ? 'assoc' : 'classic';
     var bus = EventBus.createEventBus({ onError: onError });
 
     var settings = Settings.createSettings({ storage: storage });
@@ -53,7 +51,7 @@
     // ---- 私有状态 ----
     var state = 'menu';
     var phase = 'idle';
-    var difficultyId = (initialDifficulty && diffOf(initialDifficulty)) ? initialDifficulty : settings.get().difficultyId;
+    var difficultyId = settings.get().difficultyId;
     var muted = settings.get().muted;
     var cards = [];
     var flippedIds = [];
@@ -130,7 +128,6 @@
     // ---- 局内重置（AC-38 / logic.md §6.5 清单） ----
     function resetRound(diff) {
       cancelAll();
-      if (createRng) { rng = createRng(seed); }
       cards = deckFactory({ pairs: diff.pairs, rng: rng });
       // 牌面布尔字段在建局时显式初始化（AC-03/AC-38：faceUp/matched 恒为布尔）
       cards.forEach(function (card) { card.faceUp = false; card.matched = false; });

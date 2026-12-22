@@ -90,7 +90,7 @@
 
   // ---- 主题 / 模式辅助 ----
   function normalizeMode(mode) {
-    return (mode === 'assoc' || mode === 'daily') ? mode : 'classic';
+    return mode === 'assoc' ? 'assoc' : 'classic';
   }
 
   function relationPairOfFace(faceId) {
@@ -147,7 +147,6 @@
 
   function difficultyLabelFor(mode, diff) {
     if (mode === 'assoc') { return '关联配对 · ' + diff.name; }
-    if (mode === 'daily') { return '今日挑战 · 普通'; }
     return diff.name;
   }
 
@@ -301,10 +300,8 @@
 
   function buildWinAnnouncement(input) {
     input = input || {};
-    var mode = normalizeMode(input.mode);
     var stars = input.stars != null ? input.stars : 1;
     var score = input.score != null ? input.score : 0;
-    if (mode === 'daily') { return '今日挑战完成，' + stars + ' 星，' + score + ' 分'; }
     return (input.isNewRecord ? '新纪录！' : '') + '本局完成，' + stars + ' 星，' + score + ' 分';
   }
 
@@ -327,10 +324,7 @@
   }
 
   function buildStartAnnouncement(mode) {
-    var m = normalizeMode(mode);
-    if (m === 'assoc') { return '关联配对开始，恐龙和它的宝贝是一对'; }
-    if (m === 'daily') { return '今日挑战开始，翻开两张一样的恐龙吧'; }
-    return '';
+    return normalizeMode(mode) === 'assoc' ? '关联配对开始，恐龙和它的宝贝是一对' : '';
   }
 
   function buildDexAnnouncement(kind, found) {
@@ -355,13 +349,6 @@
     var valid = names.filter(function (n) { return typeof n === 'string' && n; });
     if (!valid.length) { return ''; }
     return '本局新发现：' + valid.join('、');
-  }
-
-  function buildDailySummary(input) {
-    input = input || {};
-    if (input.isNewBest) { return '刷新今日最佳！'; }
-    var best = input.bestScore != null ? input.bestScore : 0;
-    return '今日最佳：' + best + ' 分';
   }
 
   function buildEmptyLeaderboardText(mode) {
@@ -397,7 +384,6 @@
     buildDexAnnouncement: buildDexAnnouncement,
     buildHintAnnouncement: buildHintAnnouncement,
     buildHatchSummary: buildHatchSummary,
-    buildDailySummary: buildDailySummary,
     buildEmptyLeaderboardText: buildEmptyLeaderboardText,
     buildClearBoardConfirm: buildClearBoardConfirm
   };
