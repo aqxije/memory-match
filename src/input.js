@@ -109,8 +109,9 @@
       var board = byId('board');
       if (board) { board.addEventListener('click', onBoardClick); }
 
-      // 菜单
-      click('btn-start', function () { game.start(); });
+      // 菜单：开始孵蛋 → 经典；恐龙找蛋 → 关联（D4 由 main 守卫 no-op + 播报）
+      click('btn-start', function () { if (actions.startClassic) { actions.startClassic(); } else { game.start(); } });
+      click('btn-start-assoc', function () { if (actions.startAssoc) { actions.startAssoc(); } });
       var diffs = doc.querySelectorAll('[data-difficulty]');
       for (var i = 0; i < diffs.length; i += 1) { diffs[i].addEventListener('click', onDifficultyClick); }
       click('btn-mute', function () { game.toggleMute(); });

@@ -277,3 +277,45 @@
 .boot-error__title { margin: 0; font-size: var(--fs-h2); font-weight: 700; }
 .boot-error__detail { margin: 0; color: var(--warn-ink); word-break: break-word; }
 .boot-error__hint { margin: 0; color: var(--ink-soft); }
+
+/* ---- M3 关联配对「恐龙找蛋」：入口 / D4 说明 / 规则行 / 提示覆盖层 ---- */
+.btn--mint { background: var(--forest-soft); border-color: #BFE6D7; box-shadow: var(--shadow-card); }
+.btn--mint[aria-disabled="true"] {
+  background: #EDE7DF; border-color: #D9D0C2; border-style: dashed; color: var(--ink-soft);
+  box-shadow: none; cursor: not-allowed; transform: none;
+}
+.assoc-note {
+  margin: 0; max-width: 420px; padding: 5px 10px; text-align: center;
+  font-size: 0.85rem; line-height: 1.5; color: var(--ink-soft);
+  background: var(--warn-soft); border: 1px solid #F3DCB8; border-radius: 12px;
+}
+.hud__rule { justify-content: space-between; gap: 8px; padding-top: 3px; border-top: 1px dashed rgba(61, 58, 75, 0.12); }
+.assoc-rule__text { font-size: 0.95rem; font-weight: 600; color: var(--ink); }
+.btn--hint {
+  min-height: 44px; padding: 8px 14px; font-size: 0.95rem; font-weight: 700;
+  background: var(--forest-soft); border: 2px solid #BFE6D7; border-radius: var(--radius-pill); box-shadow: none;
+}
+.btn--hint-close { min-height: 44px; padding: 8px 14px; font-size: 0.95rem; }
+.assoc-hint {
+  position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;
+  padding: 8px; background: rgba(255, 247, 240, 0.95); border-radius: var(--radius-btn); overflow: hidden;
+}
+.assoc-hint__panel {
+  width: 100%; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 10px 12px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 16px; box-shadow: var(--shadow-card);
+}
+.assoc-hint__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.assoc-hint__head b { font-size: 1rem; }
+.assoc-hint__pairs {
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px; font-size: 0.9rem; color: var(--ink);
+}
+.assoc-hint__pair {
+  padding: 3px 6px; text-align: center; white-space: nowrap;
+  background: var(--tile); border: 1px solid var(--line); border-radius: 8px;
+}
+@media (max-width: 360px) {
+  .assoc-hint__pairs { gap: 3px 6px; font-size: 0.84rem; }
+  .assoc-hint__pair { padding: 2px 4px; }
+}

@@ -1,8 +1,11 @@
-/* MM · 启动与装配（IIFE，浏览器；启动断言 + 主题/M1 图鉴 + 友好错误页） */
+/* MM · 启动与装配（IIFE，浏览器；启动断言 + 模式宿主 classic/assoc + 图鉴/提示接线 + 友好错误页） */
 (function (root) {
   'use strict';
   root.MM = root.MM || {};
   root.MM.Platform = root.MM.Platform || {};
+
+  var D4_NOTE = '关联配对先开放 简单 / 普通 / 困难，挑战难度以后再来';
+  var ASSOC_KEY = 'mm.v1.leaderboard.assoc';
 
   function boot() {
     var doc = root.document;
@@ -19,14 +22,14 @@
     if (!MM || !MM.Core) {
       missing.push('MM.Core');
     } else {
-      ['Rng', 'Catalog', 'Config', 'Deck', 'Scoring', 'Timer', 'Leaderboard', 'Settings', 'EventBus', 'Game', 'Dex', 'RenderModel'].forEach(function (name) {
+      ['Rng', 'Catalog', 'Config', 'Deck', 'RelatedDeck', 'Scoring', 'Timer', 'Leaderboard', 'Settings', 'EventBus', 'Game', 'Dex', 'RenderModel'].forEach(function (name) {
         if (!MM.Core[name]) { missing.push('MM.Core.' + name); }
       });
     }
     if (!MM || !MM.Platform) {
       missing.push('MM.Platform');
     } else {
-      ['Storage', 'Audio', 'Fx', 'GlyphView', 'Render', 'DexView', 'Input'].forEach(function (name) {
+      ['Storage', 'Audio', 'Fx', 'GlyphView', 'Render', 'HintView', 'DexView', 'Input'].forEach(function (name) {
         if (!MM.Platform[name]) { missing.push('MM.Platform.' + name); }
       });
     }
@@ -38,24 +41,70 @@
     try {
       var RM = MM.Core.RenderModel;
       var Catalog = MM.Core.Catalog;
+      var Config = MM.Core.Config;
+      var RelatedDeck = MM.Core.RelatedDeck;
       var storage = MM.Platform.Storage.createStorage();
       var wallNow = function () { return Date.now(); };
       var timer = MM.Core.Timer.createTimer();
-      var game = MM.Core.Game.createGame({
-        storage: storage,
-        timer: timer,
-        rng: Math.random,
-        wallNow: wallNow
-      });
       var dex = MM.Core.Dex.createDex({ storage: storage, wallNow: wallNow });
-      var audio = MM.Platform.Audio.createAudio({ muted: game.getSettings().muted });
+      var audio = MM.Platform.Audio.createAudio({ muted: false });
       var reduced = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
       var fx = MM.Platform.Fx.createFx({ layer: doc.getElementById('fx'), reducedMotion: reduced });
-      var renderer = MM.Platform.Render.createRenderer({ doc: doc, game: game, fx: fx });
-      var roundHatches = [];
 
-      // 元层/模式 DOM（不进 render.js）：图鉴计数、本局新发现、空榜/标题
+      // ---- 模式宿主：classic / assoc 各一个实例；facade 让 renderer/input 只依赖稳定接口 ----
+      var activeMode = 'classic';
+      var active = null;
+      var activeUnsub = null;
+      var roundHatches = [];
+      var game = createFacade();
+
+      function createFacade() {
+        var methods = ['start', 'pause', 'resume', 'restart', 'switchDifficulty', 'selectDifficulty', 'goToMenu',
+          'openLeaderboard', 'closeLeaderboard', 'toggleMute', 'handleVisibilityChange', 'flip',
+          'clearLeaderboard', 'clearAllLeaderboards', 'getSnapshot', 'getLeaderboard', 'getBestScore', 'getSettings', 'subscribe'];
+        var facade = {};
+        methods.forEach(function (m) {
+          facade[m] = function () {
+            if (!active) { return m === 'getSnapshot' ? null : undefined; }
+            return active[m].apply(active, arguments);
+          };
+        });
+        return facade;
+      }
+
+      function createRound(mode) {
+        if (mode === 'assoc') {
+          var shim = MM.Platform.Storage.createKeyRedirectStorage(storage, { 'mm.v1.leaderboard': ASSOC_KEY });
+          return MM.Core.Game.createGame({
+            storage: shim, timer: timer, rng: Math.random, wallNow: wallNow,
+            mode: 'assoc', deckFactory: RelatedDeck.createRelatedDeck
+          });
+        }
+        return MM.Core.Game.createGame({ storage: storage, timer: timer, rng: Math.random, wallNow: wallNow });
+      }
+
+      // 切换模式：取消旧订阅 → 建新实例 → 激活 → 同步提示/渲染/元层 DOM
+      function activate(mode) {
+        var nextMode = mode === 'assoc' ? 'assoc' : 'classic';
+        if (active && activeMode === nextMode) { return active; }
+        if (activeUnsub) { activeUnsub(); activeUnsub = null; }
+        var inst = createRound(nextMode);
+        active = inst;
+        activeMode = nextMode;
+        roundHatches = [];
+        activeUnsub = inst.subscribe('*', onEvent);
+        var snap = inst.getSnapshot();
+        hintView.sync(snap);
+        renderer.render(snap);
+        syncMetaDom(snap);
+        return inst;
+      }
+
+      // 元层/模式 DOM（不进 render.js）：图鉴计数、本局新发现、榜标题/空榜、D4 说明与禁用态
       function syncMetaDom(snap) {
+        snap = snap || game.getSnapshot();
+        if (!snap) { return; }
+        var mode = snap.mode === 'assoc' ? 'assoc' : 'classic';
         var disc = dex.get().discovered;
         var found = 0;
         for (var id in disc) { if (Object.prototype.hasOwnProperty.call(disc, id)) { found += 1; } }
@@ -70,32 +119,62 @@
           hatches.hidden = !summary;
         }
         var lbEmpty = doc.getElementById('lb-empty');
-        if (lbEmpty) { lbEmpty.textContent = RM.buildEmptyLeaderboardText(snap.mode || 'classic'); }
+        if (lbEmpty) { lbEmpty.textContent = RM.buildEmptyLeaderboardText(mode); }
         var lbTitle = doc.getElementById('lb-title');
-        if (lbTitle) { lbTitle.textContent = '恐龙排行榜'; }
+        if (lbTitle) { lbTitle.textContent = mode === 'assoc' ? '恐龙排行榜 · 关联配对' : '恐龙排行榜'; }
+        // D4 守卫：关联配对仅 D1–D3（6/8/10 对）；挑战（18 对）aria-disabled + 说明；切回自动恢复
+        var diff = Config.getDifficulty(snap.difficultyId);
+        var canAssoc = !!(diff && RelatedDeck.supportsPairs(diff.pairs));
+        var assocBtn = doc.getElementById('btn-start-assoc');
+        var assocNote = doc.getElementById('assoc-note');
+        if (assocBtn) {
+          if (canAssoc) { assocBtn.removeAttribute('aria-disabled'); } else { assocBtn.setAttribute('aria-disabled', 'true'); }
+        }
+        if (assocNote) { assocNote.hidden = canAssoc; }
       }
 
+      var renderer = MM.Platform.Render.createRenderer({ doc: doc, game: game, fx: fx });
       var dexView = MM.Platform.DexView.createDexView({
         doc: doc, RM: RM, dex: dex, renderer: renderer,
         announce: function (text) { renderer.announce(text); },
         onChange: function () { syncMetaDom(game.getSnapshot()); }
       });
       renderer.setDexView(dexView);
-      var input = MM.Platform.Input.createInput({
-        doc: doc, win: root, game: game, renderer: renderer, audio: audio,
-        actions: {
-          openDex: function (trigger) {
-            var state = game.getSnapshot().state;
-            if (state !== 'menu' && state !== 'result') { return; }
-            dexView.open(trigger);
-          },
-          closeDex: function () { dexView.close(false); }
-        }
+      var hintView = MM.Platform.HintView.createHintView({
+        doc: doc, RM: RM,
+        announce: function (text) { renderer.announce(text); }
       });
+      renderer.setHintView(hintView);
 
+      var actions = {
+        startClassic: function () {
+          if (activeMode !== 'classic') { activate('classic'); }
+          hintView.close(true);
+          active.start();
+        },
+        startAssoc: function () {
+          var snap = game.getSnapshot();
+          var diff = Config.getDifficulty(snap ? snap.difficultyId : '');
+          if (!diff || !RelatedDeck.supportsPairs(diff.pairs)) { renderer.announce(D4_NOTE); return; }
+          if (activeMode !== 'assoc') { activate('assoc'); }
+          hintView.close(true);
+          var res = active.start();
+          if (res && res.ok) { renderer.announce(RM.buildStartAnnouncement('assoc')); }
+        },
+        openDex: function (trigger) {
+          var state = game.getSnapshot().state;
+          if (state !== 'menu' && state !== 'result') { return; }
+          dexView.open(trigger);
+        },
+        closeDex: function () { dexView.close(false); },
+        closeHint: function () { hintView.close(false); }
+      };
+
+      var input = MM.Platform.Input.createInput({
+        doc: doc, win: root, game: game, renderer: renderer, audio: audio, actions: actions
+      });
       renderer.mount();
       input.bind();
-      dexView.refresh();
 
       // 配对上下文：物种名 + 关联面名（关联播报用；classic 仅用物种）
       function matchContext(snap, payload) {
@@ -113,8 +192,9 @@
 
       function onEvent(payload, name) {
         var snap = game.getSnapshot();
+        if (!snap) { return; }
         if (name === 'tick') { renderer.renderHud(snap); return; }
-        var mode = snap.mode || 'classic';
+        var mode = snap.mode === 'assoc' ? 'assoc' : 'classic';
         var newlyUnlocked = [];
         var matchCtx = null;
         // ① 元层：配对成功 → 图鉴收集（任意模式；同一对按物种去重；环境/关联面归属物种）
@@ -131,8 +211,10 @@
           });
         }
         if (name === 'restart' || (name === 'state' && (payload.to === 'playing' || payload.to === 'menu'))) { roundHatches = []; }
+        if (name === 'restart') { hintView.close(true); }
         if (name === 'state' && payload.to === 'playing' && dexView.isOpen()) { dexView.close(true); }
-        // ② 渲染 + 元层 DOM 同步
+        // ② 提示层同步（先于 render；非 assoc/非 playing/状态或模式变化 → 静默收起）+ 渲染 + 元层 DOM
+        hintView.sync(snap);
         renderer.render(snap);
         syncMetaDom(snap);
         // ③ 音效 / 粒子 / 播报
@@ -175,9 +257,9 @@
         }
       }
 
-      game.subscribe('*', onEvent);
-      renderer.render(game.getSnapshot());
-      syncMetaDom(game.getSnapshot());
+      activate('classic');
+      dexView.refresh();
+      audio.setMuted(!!game.getSettings().muted);
 
       if (root.matchMedia) {
         var mq = root.matchMedia('(prefers-reduced-motion: reduce)');
@@ -190,7 +272,11 @@
         renderer.announce('这台设备暂时存不了成绩和图鉴，但游戏可以正常玩');
       }
 
-      MM.debug = { game: game, renderer: renderer, audio: audio, fx: fx, storage: storage, dex: dex, dexView: dexView };
+      MM.debug = {
+        game: game, renderer: renderer, audio: audio, fx: fx, storage: storage, dex: dex,
+        dexView: dexView, hintView: hintView, activate: activate,
+        getActiveMode: function () { return activeMode; }
+      };
       if (doc.body) { doc.body.setAttribute('data-boot', 'ok'); }
     } catch (err) {
       fail(String(err && err.message ? err.message : err));

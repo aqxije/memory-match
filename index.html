@@ -67,6 +67,8 @@
           </button>
         </div>
         <button id="btn-start" class="btn btn--primary btn--block" type="button">开始孵蛋</button>
+        <button id="btn-start-assoc" class="btn btn--mint btn--block" type="button" aria-label="关联配对：恐龙找蛋" aria-describedby="assoc-note"><span class="btn__icon" aria-hidden="true">🥚</span><span>恐龙找蛋</span></button>
+        <p id="assoc-note" class="assoc-note" hidden>关联配对先开放 简单 / 普通 / 困难，挑战难度以后再来</p>
         <div class="menu-foot">
           <button id="btn-dex" class="btn btn--ghost" type="button" aria-label="图鉴，已发现 0 / 18">
             <span class="btn__icon" aria-hidden="true">🦕</span><span>图鉴 <span id="btn-dex-count">0/18</span></span>
@@ -94,9 +96,21 @@
             <span class="hud__item" id="hud-best">最佳 0 分</span>
             <span class="hud__item hud__progress" id="hud-progress">进度 0/6</span>
           </div>
+          <div class="hud__row hud__rule" id="assoc-rule" hidden>
+            <span class="assoc-rule__text">恐龙和它的宝贝是一对</span>
+            <button id="btn-assoc-hint" class="btn btn--hint" type="button" aria-expanded="false" aria-controls="assoc-hint">配对提示</button>
+          </div>
         </div>
         <div class="board-wrap">
           <p id="hint" class="hint" aria-hidden="true" hidden></p>
+          <div id="assoc-hint" class="assoc-hint" hidden>
+            <div class="assoc-hint__panel">
+              <div class="assoc-hint__head"><b>配对提示</b><button id="btn-assoc-hint-close" class="btn btn--ghost btn--hint-close" type="button">收起</button></div>
+              <ul id="assoc-hint-pairs" class="assoc-hint__pairs" aria-label="恐龙和它的宝贝配对提示">
+                <li>霸王龙↔🥩肉排</li><li>三角龙↔🌸小花</li><li>剑龙↔🌿叶子</li><li>腕龙↔🌴棕榈树</li><li>甲龙↔🛡️盾牌</li><li>迅猛龙↔🐾脚印</li><li>窃蛋龙↔🥚恐龙蛋</li><li>棘龙↔🐟小鱼</li><li>异特龙↔🦴骨头</li><li>镰刀龙↔🌾草穗</li>
+              </ul>
+            </div>
+          </div>
           <div id="board" class="board" role="group" aria-label="恐龙蛋卡片区"></div>
         </div>
         <div class="game-foot" id="game-foot">
@@ -223,6 +237,7 @@
   <script src="src/core/catalog.js"></script>
   <script src="src/core/config.js"></script>
   <script src="src/core/deck.js"></script>
+  <script src="src/core/related-deck.js"></script>
   <script src="src/core/scoring.js"></script>
   <script src="src/core/timer.js"></script>
   <script src="src/core/leaderboard.js"></script>
@@ -236,6 +251,7 @@
   <script src="src/fx.js"></script>
   <script src="src/glyph-view.js"></script>
   <script src="src/render.js"></script>
+  <script src="src/hint-view.js"></script>
   <script src="src/dex-view.js"></script>
   <script src="src/input.js"></script>
   <script src="src/main.js"></script>
