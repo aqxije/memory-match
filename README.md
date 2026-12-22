@@ -210,13 +210,13 @@ python3 -m http.server 8000
 node --test tests/
 ```
 
-- 当前结果：**214 条用例 / 20 个用例文件 + 5 个 helpers，全部通过（exit 0）**；在无 `docs/`、无 `reviews/` 的干净副本上同样 214/214 通过（见 `tests/TEST-REPORT.md` 与 `tests/AC-COVERAGE.md`；Phase 1 时 175 条、Phase 2 时 211 条）。
+- 当前结果：**216 条用例 / 20 个用例文件 + 5 个 helpers，全部通过（exit 0）**；在无 `docs/`、无 `reviews/` 的干净副本上同样 216/216 通过（见 `tests/TEST-REPORT.md` 与 `tests/AC-COVERAGE.md`；Phase 1 时 175 条、Phase 2 时 211 条）。
 - 测试只针对纯逻辑核心、纯视图模型与工程约束（无 DOM、无真实 sleep、无网络），通过注入假时钟 / 固定种子 RNG / fake storage 精确断言：
   - 经典回归（状态机/翻牌/判定锁/计分/星级/排行榜/暂停/重开/切后台）与行为断言零放宽
   - 符号目录与内容表（18 物种/28 面/24 池/10 对/M3 抽取与 RangeError/未知兜底）
   - 图鉴元层（`mm.v1.dex` 的收集/幂等/计数/损坏回退/清空隔离/降级/旧档）
   - 关联配对（牌组、判定、独立榜隔离、模式宿主、D4 限制、提示/文案纯函数）
-  - （每日挑战 M8 未交付，故无 daily 测试；`createRng`/`initialDifficulty` 接缝为后续预留）
+  - （每日挑战 M8 未交付，故无 daily 测试；M8 专属的 `createRng`/`initialDifficulty` 接缝不保留）
   - 视图模型（glyph/aria/HUD 模式前缀/图鉴 VM/提示 VM/`resolveModal` 三态/文案函数）
   - 工程/主题静态检查（脚本序↔boot 断言、sprite↔catalog、体积/行数、`STORAGE_KEYS` 两键、安全扫描、负向词范围）
 - 浏览器人工核验清单与证据归档见本地 `docs/arch/dino-verification.md` / `reviews/`（不随精简仓库上传）。
@@ -245,7 +245,7 @@ src/
     leaderboard.js         排行榜读写 / 排序 / 裁剪 / 新纪录 / 降级
     settings.js            静音与难度设置持久化
     event-bus.js           事件总线（订阅/通配/异常隔离/busy 保护）
-    game.js                状态机、翻牌流程、事件、快照、装配（DI；含 deckFactory/createRng/mode/initialDifficulty 接缝）
+    game.js                状态机、翻牌流程、事件、快照、装配（DI；含 deckFactory/mode 接缝）
     dex.js                 图鉴元层（mm.v1.dex：collect/has/get/clear）
   render-model.js          纯视图模型（布局、卡片/hud/图鉴/提示视图、resolveModal、文案纯函数、格式化）
   storage.js               localStorage 适配器（探测 + 内存降级）与键重定向 shim
@@ -272,11 +272,11 @@ README.md                  本文件
 - **零依赖、零构建、零网络**：无 `package.json`、无 `node_modules`、无打包器；不加载任何 CDN / Web Font / 图片 / 音频文件。恐龙图标为 `index.html` 内联 SVG `<symbol>`（约 26 KB/18 只 + 吉祥物），环境/关联面为 emoji；音效全部由 WebAudio 振荡器 + 包络合成。
 - **file:// 兼容**：不使用 ES module（`type="module"`）、`fetch`、动态 `import()`（`file://` 下会被 CORS 拦截）；`index.html` 末尾按依赖顺序加载经典 `<script>`，每个模块加载时断言依赖存在，`main.js` 启动时再次断言缺失模块并显示友好错误页（不白屏）。
 - **逻辑 / 渲染分离**：`src/core/*` 不引用 `window` / `document` / `localStorage` / `navigator`；渲染层只消费冻结快照与事件，不反向定义逻辑。同一份 core 源码在 Node 与浏览器双模式运行。
-- **可测试性**：时钟、随机源、存储、墙钟全部依赖注入（`timer / rng / storage / wallNow / deckFactory / createRng / initialDifficulty / mode`），因此逻辑层可在 Node 无 DOM 环境下断言。
+- **可测试性**：时钟、随机源、存储、墙钟全部依赖注入（`timer / rng / storage / wallNow / deckFactory / mode`），因此逻辑层可在 Node 无 DOM 环境下断言。
 - **模式宿主**：`main.js` 按模式装配游戏实例（classic / assoc）：经典实例不包装存储；关联实例的 storage shim 仅把 `mm.v1.leaderboard` 重定向到 `mm.v1.leaderboard.assoc`（`mm.v1.settings` 共享）。模式不是状态机维度：`snapshot.mode` 为只读字段，事件/状态机语义与经典一致。M8 专属的 `createRng` / `initialDifficulty` 接缝与每日文案/VM 本版不保留（后续追加每日挑战时按设计再加回）。
 - **性能**：渲染层零定时器（HUD 由逻辑层 `tick` 事件驱动）；动画只使用 `transform` / `opacity`；粒子单次 ≤12、同时存活 ≤120、结束自动移除；事件委托不重绑；模式切换重建实例并取消旧订阅。
 - **视觉与响应式**：卡片 3D 翻转由块级 `.card__inner` 驱动；18 只恐龙在 44/53/96px 与灰度下经样张门禁验收；布局统一由 `computeLayout` 计算（含棋盘 padding，360×640 与 320×568 无内部/页面横向滚动）；横屏/极矮视口（如 640×360）棋盘区域内部纵向滚动、HUD 与底部按钮固定、卡片保底 44px；关联配对提示层为绝对定位覆盖层，不参与布局。
-- **体积预算**：内联 sprite ≤60 KB（实际 27.2 KB）；首屏（`index.html` + `styles/*.css` + `src/**/*.js`，含内联 sprite）预算 **≤200 KiB（204,800 B；Lead 2026-12-22 修订，原 170 KB）**——本版实测 **202,871 B ≈ 198.1 KiB**（余量约 1.9 KiB）；若后续追加功能超线，将回收 CSS/HTML 注释与空白（约 3 KB）或再做预算修订，不缩小统计口径；单文件 ≤500 行（`render.js` 499 行、`game.js` 479 行已接近上限，后续改动需先纯搬移腾空间）。
+- **体积预算**：内联 sprite ≤60 KB（实际 27.2 KB）；首屏（`index.html` + `styles/*.css` + `src/**/*.js`，含内联 sprite）预算 **≤200 KiB（204,800 B；Lead 2026-12-22 修订，原 170 KB）**——本版实测 **204,624 B ≈ 199.8 KiB**（余量仅约 176 B；已回收 CSS/HTML 注释与空白约 2 KB；后续任何新增须先精简或按 Lead 口径修订预算，不缩小统计口径）；单文件 ≤500 行（`render.js` 499 行、`game.js` 479 行已接近上限，后续改动需先纯搬移腾空间）。
 - **内容审校**：18 条恐龙名称/食性/年代/趣闻按 SPEC 冻结表，由产品出稿、评审复核；配色标注「艺术化、非科学复原」；不使用电影桥段（如双脊龙喷毒、迅猛龙开门等）。
 - **代码规模**：v1 约 2953 行；v2 因主题图标/图鉴/关联与测试扩展而增加，单文件均 ≤500 行、零依赖、模块化分层（v1 自设「≤1200 行」约束已验收豁免，v2 以本说明为准）。
 
@@ -294,7 +294,7 @@ README.md                  本文件
 8. **每日挑战「今日挑战」本版未交付**（套餐 A 的可选尾项）：界面不出现入口、无 `src/core/daily.js`、不使用 `mm.v1.daily`；如后续追加，将为本地单机模式（本地日期、无全服榜、无断签/提醒）。
 9. **数据仅存本机**：排行榜、图鉴与设置保存在当前浏览器 `localStorage`，不跨设备同步、无账号体系。
 10. **键盘方向键网格导航未实现**（v1 已知限制延续）：`Tab` / `Shift+Tab` / `Enter` / `Space` / `Esc` 全流程可用。
-11. **横屏 / 极矮视口**（如 640×360）：为保证触控目标 ≥44px，卡片不再缩小，棋盘区域改为内部纵向滚动（HUD 与底部按钮固定不滚动）；菜单在矮屏从顶部对齐、可纵向滚动到全部入口（不再裁切标题）；竖屏 360×640 一屏完整、320×568 菜单可纵向滚动 30px 以内且无横向滚动。
+11. **横屏 / 极矮视口与菜单滚动**：为保证触控目标 ≥44px，卡片不缩小；640×360 横屏下经典 D4 与更矮视口（如 640×300）棋盘区域内部纵向滚动（HUD 与底部按钮固定、顶行可达，提示覆盖层固定覆盖可视棋盘区）；640×360 关联配对 D3 恰好一屏（卡约 44.5px，无需滚动）。菜单在任意高度安全对齐：放得下时近似居中，放不下时从顶部对齐可纵向滚动（标题与全部入口可达）；360×640 下经典可一屏、关联/挑战选中时需少量纵向滚动；320×568 可纵向滚动；均无横向滚动。
 12. **面板/弹层**：图鉴为应用级浮层（不进对局状态机）；`Esc` 优先级为 `confirm > dex > hint > FSM`。
 13. **美术风格**：恐龙为儿童友好艺术化设计（非科学复原，例如配色与幼态比例）；真实颜色科学家仍在研究。
 14. **内容事实**：18 条趣闻已做审校，但面向 4–10 岁的科普表述从简；如需更严谨的古生物资料请以专业来源为准。
