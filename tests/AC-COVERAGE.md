@@ -118,7 +118,7 @@
 ## 4. 辅助测试、白名单与元测试（REG-02 / REG-06 / REG-08）
 
 - **白名单（REG-02；11–14 条）**：仅 `cards.test.js`（AC-14 符号池 emoji→glyph）、`config.test.js`（AC-14 标题/字段允许改，可保留）、`render-model.test.js`（初始 playing/glyph+aria、getSymbol；另 3 条条件项）、`repo.test.js`（AC-57 扩展新 core require）、`meta-coverage.test.js`（新 AC 清单/统计/解析器/4 条新增）为有意更新；`cards`/`config`/`render-model`/`repo` 的行为断言零修改；既有测试名「配对失败」等不改（TH-04 豁免）；`tests/` 不参与负向词扫描。
-- **元测试**：`REQUIRED_L_ACS`（62，最终 77）、`REQUIRED_M_ACS`（19）、`DUAL_ACS`（8）、`EXPECTED_FILES`（17，最终 21）；行数=常量数、AC 唯一、文件存在且含 AC、关键用例名=真实 `test()`、统计（用例数/测试文件/helpers/[L] AC/[M] AC）一致、[M] V# 校验；旧 39 条不丢失；强校验只增不减。
+- **元测试**：`REQUIRED_L_ACS`（62，最终 77）、`REQUIRED_M_ACS`（19）、`DUAL_ACS`（8）、`EXPECTED_FILES`（17，最终 21）；行数=常量数、AC 唯一、文件存在且含 AC、关键用例名=真实 `test()`、统计（用例数/测试文件/helpers/[L] AC/[M] AC）一致；`[M]` V# 校验**自包含**（合法/唯一/在 V1–V15 内、REG-07 覆盖全部 15 项；干净副本无 `docs/` 仍通过；本地存在 `docs/arch/dino-verification.md` 时附加核对 V# 存在）；旧 39 条不丢失；强校验只增不减。
 - **Phase 2/3 待补**：M3-01/02/03/04/06/08 与 M3-05 的 [L] 行（related-deck/storage-redirect/game-seams/render-model-dino/wiring/theme-copy）；M8-01/02/03/04/06 的 [L] 行（daily/game-seams/render-model-dino/wiring）；REG-01/03/04 的 [L] 行（game-seams/storage-redirect/dex）。补齐后 [L] 77 行、用例约 215、文件 21。
 - **辅助测试**：假时钟契约、状态迁移矩阵、边界 E1–E5、事件顺序/订阅/重入、安全扫描、全仓零依赖、布局算法等（见 §2.1 映射）。
 
@@ -131,4 +131,3 @@
 | seeded-rng.js | 复用 core createSeededRng；另给独立 mulberry32 参考实现 |
 | recorder.js | createRecorder(game)：subscribe('*') 收集事件，names/of/last/clear |
 | harness.js | setup()（假时钟+种子随机+假 storage+固定 wallNow）、牌组操作、playAllPairs、expectedFullComboScore、requireCore（无兼容垫片，直接调用 logic.md 冻结签名） |
-

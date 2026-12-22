@@ -4,7 +4,8 @@
  * AC 覆盖自检（Phase 1 增量；最终口径 77 [L] 行 + 19 [M] 行）：
  * 1) 旧 39 条 [L] AC 全部保留；Phase 1 新增 [L]/[L+M] AC 均有映射（最终 77 行）；
  * 2) 映射文件存在且文件内含该 AC 编号；关键用例名与真实 test() 一致（支持「…」前缀）；
- * 3) [M]/[L+M] 人工核验映射独立成表（19 行），V# 核验项存在于 dino-verification.md，不混入 [L] 主表；
+ * 3) [M]/[L+M] 人工核验映射独立成表（19 行），V# 合法、唯一、覆盖 V1–V15，不混入 [L] 主表；
+ *    repo 精简版不含 docs/（.gitignore 排除）：REG-07 自包含；本地存在 docs/arch/dino-verification.md 时附加核对 V# 存在；
  * 4) AC-COVERAGE 顶部统计（用例数/文件数/helpers/[L] AC/[M] AC）与实际一致；
  * 5) REG-02：行为断言基线保护（既有测试文件用例数不减少、既有「配对失败」用例名保留）。
  * Phase 2（M3）/Phase 3（M8）补齐时：扩展 NEW_L_ACS、DUAL_ACS、EXPECTED_FILES 与统计即可。
@@ -70,9 +71,9 @@ function readCoverage() {
   return fs.readFileSync(COVERAGE_PATH, 'utf8');
 }
 
-function readVerification() {
-  assert.ok(fs.existsSync(VERIFICATION_PATH), 'docs/arch/dino-verification.md 必须存在');
-  return fs.readFileSync(VERIFICATION_PATH, 'utf8');
+/** repo 精简版不含 docs/；本地存在时返回文档内容附加核对，不存在时返回 null（REG-07 仍自包含通过） */
+function readVerificationOptional() {
+  return fs.existsSync(VERIFICATION_PATH) ? fs.readFileSync(VERIFICATION_PATH, 'utf8') : null;
 }
 
 const ROW_RE = /^\|\s*((?:AC|TH|SYM|M1|M3|M8|REG)-\d{2})\s*\|/;
@@ -251,25 +252,37 @@ test('AC-58/REG-06 新增 AC 收录完整：已映射新 AC 均在 SPEC 49 条�
   assert.ok(implementedDual.length >= 6, 'Phase 1 至少 6 条 [L+M] 已双表（TH-01/03/05/10、SYM-03、REG-08）');
 });
 
-test('AC-58/REG-07 [M] 人工映射有效：[M]/[L+M] 行核验项 V# 均存在于 docs/arch/dino-verification.md；[M] 不混入 [L] 主表；[L+M] 双表一致', function () {
+test('AC-58/REG-07 [M] 人工映射有效（自包含）：[M]/[L+M] 行 V# 合法、唯一、覆盖 V1–V15；[M] 不混入 [L] 主表；[L+M] 双表一致；本地有 docs 时附加核对', function () {
   const parsed = parseCoverage();
-  const verification = readVerification();
+  const verification = readVerificationOptional(); // 干净副本/CI 无 docs → null；本地工作树有 docs → 附加核对
+  const validVs = [];
+  for (let i = 1; i <= 15; i += 1) validVs.push('V' + i);
   assert.equal(parsed.mRows.length, 19, '[M] 表应 19 行（11 [M] + 8 [L+M]）');
 
   for (const row of parsed.mRows) {
     assert.ok(row.vs.length >= 1, row.ac + ' 未列核验项（V#）');
     const seen = new Set();
     for (const v of row.vs) {
-      if (seen.has(v)) continue;
+      assert.ok(validVs.includes(v), row.ac + ' 核验项非法（应 V1–V15 内）: ' + v);
+      assert.equal(seen.has(v), false, row.ac + ' 核验项重复: ' + v);
       seen.add(v);
-      assert.ok(new RegExp('\\|\\s*' + v + '\\s*\\|').test(verification), row.ac + ' 引用的核验项 ' + v + ' 不存在于 dino-verification.md');
+      if (verification !== null) {
+        // 本地有 dino-verification.md 时附加核对（repo 精简版不含 docs/；不因 docs 缺失而红）
+        assert.ok(
+          new RegExp('\\|\\s*' + v + '\\s*\\|').test(verification),
+          row.ac + ' 引用的核验项 ' + v + ' 不存在于 docs/arch/dino-verification.md（本地存在时附加核对）'
+        );
+      }
     }
   }
-  // REG-07（浏览器人工核验）应覆盖 V1–V15 全部核验项
+  // REG-07（浏览器人工核验）必须覆盖 V1–V15 全部且各一次（自包含清单）
   const reg07 = parsed.mRows.find(function (r) { return r.ac === 'REG-07'; });
   assert.ok(reg07, '缺少 REG-07 [M] 行');
-  for (let i = 1; i <= 15; i += 1) {
-    assert.ok(reg07.vs.includes('V' + i), 'REG-07 应覆盖 V' + i);
+  assert.deepEqual(reg07.vs.slice().sort(), validVs.slice().sort(), 'REG-07 应覆盖 V1–V15 全部核验项（各一次）');
+  if (verification !== null) {
+    for (const v of validVs) {
+      assert.ok(new RegExp('\\|\\s*' + v + '\\s*\\|').test(verification), '本地 dino-verification.md 缺少核验项 ' + v);
+    }
   }
 });
 
