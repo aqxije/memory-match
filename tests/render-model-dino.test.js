@@ -319,3 +319,191 @@ test('TH-02/TH-04 经典主题 VM：HUD 难度主名/最佳分/进度不变；ov
   assert.equal(lb.screen, 'leaderboard');
   assert.equal(lb.overlay, 'leaderboard');
 });
+
+// ---------------------------------------------------------------------------
+// Phase 2（M3）：关联 aria/HUD、提示 VM、关联播报、关联榜/提示文案、布局不变量
+// ---------------------------------------------------------------------------
+
+function assocSnapshot(cards, over) {
+  return snapshotWith(cards, Object.assign({ mode: 'assoc', phase: 'idle' }, over || {}));
+}
+
+test('M3-06 关联 aria/HUD：已翻开，<恐龙名>/<关联面名>；已配对，<恐龙名>和<关联面名>；hud.difficultyLabel=关联配对 · 简单；relationHint 10 对以 · 连接', function () {
+  const cards = [
+    { id: 0, pairId: 0, symbolId: 'trex', faceUp: true, matched: false },
+    { id: 1, pairId: 0, symbolId: 'meat', faceUp: true, matched: false },
+    { id: 2, pairId: 1, symbolId: 'stego', faceUp: true, matched: true },
+    { id: 3, pairId: 1, symbolId: 'leaf', faceUp: true, matched: true },
+    { id: 4, pairId: 2, symbolId: 'oviraptor', faceUp: true, matched: true },
+    { id: 5, pairId: 2, symbolId: 'egg', faceUp: true, matched: true },
+    { id: 6, pairId: 3, symbolId: 'triceratops', faceUp: false, matched: false },
+  ];
+  const vm = RM.buildViewModel(assocSnapshot(cards, { difficultyId: 'easy', pairsTotal: 6 }), { viewport: { w: 360, h: 640 } });
+  assert.equal(vm.mode, 'assoc');
+  assert.equal(vm.hud.difficultyLabel, '关联配对 · 简单', '关联 HUD 难度标签=关联配对 · <难度主名>');
+  const byId = function (id) { return vm.cards.find(function (c) { return c.id === id; }); };
+  assert.equal(byId(0).ariaLabel, '已翻开，霸王龙');
+  assert.equal(byId(1).ariaLabel, '已翻开，肉排');
+  assert.equal(byId(2).ariaLabel, '已配对，剑龙和叶子');
+  assert.equal(byId(3).ariaLabel, '已配对，剑龙和叶子');
+  assert.equal(byId(4).ariaLabel, '已配对，窃蛋龙和恐龙蛋');
+  assert.equal(byId(5).ariaLabel, '已配对，窃蛋龙和恐龙蛋');
+  assert.equal(byId(6).ariaLabel, '未翻开的恐龙蛋');
+  assert.equal(byId(6).glyph.kind, 'svg');
+
+  const hintVm = RM.buildHintViewModel({ expanded: false });
+  const expectedHint = hintVm.pairs.map(function (p) { return p.text; }).join(' · ');
+  assert.equal(vm.relationHint, expectedHint, 'relationHint=10 对 text 以 · 连接');
+  assert.equal(vm.relationHint.split(' · ').length, 10);
+  assert.ok(vm.relationHint.includes('霸王龙↔🥩肉排'));
+  assert.ok(vm.relationHint.includes('镰刀龙↔🌾草穗'));
+  assert.deepEqual(vm.hint, { expanded: false, rule: '恐龙和它的宝贝是一对', pairs: hintVm.pairs }, '默认收起：assoc hint={expanded:false,rule,pairs}');
+
+  // 经典模式：hint 恒为空、relationHint 空、HUD 主名不变
+  const classicVm = RM.buildViewModel(snapshotWith(cards), { viewport: { w: 360, h: 640 } });
+  assert.equal(classicVm.mode, 'classic');
+  assert.equal(classicVm.hud.difficultyLabel, '简单');
+  assert.deepEqual(classicVm.hint, { expanded: false, rule: '', pairs: [] });
+  assert.equal(classicVm.relationHint, '');
+  assert.equal(classicVm.cards.find(function (c) { return c.id === 2; }).ariaLabel, '已配对，剑龙', '经典模式仍用 face.name（不拼关联名）');
+});
+
+test('M3-06 配对提示 VM：buildHintViewModel({expanded}) 默认/展开；10 对字段/顺序/文本按 RELATION_PAIRS；不泄露牌位；assoc hint 仅 playing 可展开，paused/result/menu 强制收起', function () {
+  const collapsed = RM.buildHintViewModel({ expanded: false });
+  assert.deepEqual(Object.keys(collapsed).sort(), ['expanded', 'pairs', 'rule']);
+  assert.equal(collapsed.expanded, false);
+  assert.equal(collapsed.rule, '恐龙和它的宝贝是一对');
+  assert.equal(collapsed.pairs.length, 10, '提示必须列 10 对');
+  const input = { expanded: true };
+  const expanded = RM.buildHintViewModel(input);
+  assert.equal(expanded.expanded, true);
+  assert.deepEqual(expanded.pairs, collapsed.pairs);
+  assert.equal(RM.buildHintViewModel().expanded, false, '缺省参数默认收起');
+
+  Catalog.RELATION_PAIRS.forEach(function (pair, i) {
+    const p = collapsed.pairs[i];
+    assert.deepEqual(Object.keys(p).sort(), ['emoji', 'relationFaceId', 'relationName', 'speciesId', 'speciesName', 'text'], '提示项字段（不泄露牌位/卡位）');
+    assert.equal(p.speciesId, pair.speciesId, '顺序=RELATION_PAIRS');
+    assert.equal(p.speciesName, Catalog.getSpecies(pair.speciesId).name);
+    assert.equal(p.relationFaceId, pair.faceIds[1]);
+    const face = Catalog.getFace(pair.faceIds[1]);
+    assert.equal(p.emoji, face.glyph.text);
+    assert.equal(p.relationName, face.name);
+    assert.equal(p.text, p.speciesName + '↔' + p.emoji + p.relationName);
+    for (const forbidden of ['cardId', 'index', 'position', 'pairId']) {
+      assert.equal(Object.prototype.hasOwnProperty.call(p, forbidden), false, '提示项不得含牌位字段: ' + forbidden);
+    }
+  });
+  assert.equal(collapsed.pairs[0].text, '霸王龙↔🥩肉排');
+  assert.equal(collapsed.pairs[9].text, '镰刀龙↔🌾草穗');
+
+  // assoc 且 playing + env.hintExpanded=true → 展开；paused/result/menu 强制收起
+  const twoCards = [
+    { id: 0, pairId: 0, symbolId: 'trex', faceUp: false, matched: false },
+    { id: 1, pairId: 0, symbolId: 'meat', faceUp: false, matched: false },
+  ];
+  const playing = RM.buildViewModel(assocSnapshot(twoCards), { viewport: { w: 360, h: 640 }, hintExpanded: true });
+  assert.equal(playing.hint.expanded, true, 'assoc+playing+hintExpanded → 展开');
+  assert.equal(playing.hint.rule, '恐龙和它的宝贝是一对');
+  assert.deepEqual(playing.hint.pairs, collapsed.pairs);
+  const paused = RM.buildViewModel(assocSnapshot(twoCards, { state: 'paused' }), { viewport: { w: 360, h: 640 }, hintExpanded: true });
+  assert.equal(paused.hint.expanded, false, 'paused 强制收起（自动收起语义）');
+  const result = RM.buildViewModel(assocSnapshot(twoCards, { state: 'result' }), { viewport: { w: 360, h: 640 }, hintExpanded: true });
+  assert.equal(result.hint.expanded, false, 'result 强制收起');
+  const menu = RM.buildViewModel(assocSnapshot(twoCards, { state: 'menu', cards: [] }), { viewport: { w: 360, h: 640 }, hintExpanded: true });
+  assert.equal(menu.hint.expanded, false, 'menu 强制收起');
+  // 非 assoc 模式即使 env.hintExpanded=true 也恒收起且 rule/pairs 为空
+  const classic = RM.buildViewModel(snapshotWith(twoCards), { viewport: { w: 360, h: 640 }, hintExpanded: true });
+  assert.deepEqual(classic.hint, { expanded: false, rule: '', pairs: [] }, 'classic hint 恒空');
+});
+
+test('M3-06 关联播报：buildMatchAnnouncement assoc（…是一对，加 X 分；连击/首次发现后缀合并）；buildMismatchAnnouncement assoc；getMismatchHints/buildMismatchHint assoc 3 条；buildStartAnnouncement；buildWinAnnouncement', function () {
+  const base = RM.buildMatchAnnouncement({ mode: 'assoc', speciesName: '霸王龙', relationName: '肉排', scoreDelta: 100, combo: 1, newlyUnlocked: [] });
+  assert.ok(base.includes('配对成功，霸王龙和肉排是一对，加 100 分'), '关联配对播报: ' + base);
+  assert.equal(base.includes('连击'), false, 'combo=1 无连击后缀');
+  assert.equal(base.includes('发现新恐龙'), false, '无新解锁无发现后缀');
+  assert.ok(base.indexOf('是一对') < base.indexOf('加 100 分'), '语义顺序：…是一对，加 d 分');
+
+  const combo = RM.buildMatchAnnouncement({ mode: 'assoc', speciesName: '三角龙', relationName: '小花', scoreDelta: 150, combo: 2, newlyUnlocked: [] });
+  assert.ok(combo.includes('配对成功，三角龙和小花是一对，加 150 分'), combo);
+  assert.ok(combo.includes('，连击 2'), '关联模式同样追加连击后缀: ' + combo);
+
+  const first = RM.buildMatchAnnouncement({ mode: 'assoc', speciesName: '剑龙', relationName: '叶子', scoreDelta: 200, combo: 3, newlyUnlocked: ['剑龙'] });
+  assert.ok(first.includes('配对成功，剑龙和叶子是一对，加 200 分'), first);
+  assert.ok(first.includes('，连击 3'), first);
+  assert.ok(first.includes('，发现新恐龙：剑龙！'), '首次发现合并进同一配对播报: ' + first);
+
+  // 错配播报/提示（assoc）
+  assert.equal(RM.buildMismatchAnnouncement('assoc'), '两张不是一对，再试一次');
+  assert.equal(RM.buildMismatchAnnouncement('classic'), '两张不一样，再试一次');
+  const hints = RM.getMismatchHints('assoc');
+  assert.deepEqual(hints, ['它们不是一家的哦～', '再找找它的宝贝！', '没关系，记住位置']);
+  for (let i = 0; i < hints.length; i += 1) {
+    assert.equal(RM.buildMismatchHint('assoc', i), hints[i], 'assoc buildMismatchHint 索引 ' + i);
+  }
+  // 经典提示不受影响（3 条保持）
+  assert.deepEqual(RM.getMismatchHints('classic'), ['再试一次～', '差一点点！', '没关系，记住它们']);
+
+  // 开始播报
+  assert.equal(RM.buildStartAnnouncement('assoc'), '关联配对开始，恐龙和它的宝贝是一对');
+  assert.equal(RM.buildStartAnnouncement('daily'), '今日挑战开始，翻开两张一样的恐龙吧');
+  assert.equal(RM.buildStartAnnouncement('classic'), '', '经典开始播报保持原状（无额外播报）');
+
+  // 结算播报（assoc 与经典同格式；新纪录前缀保留）
+  const win = RM.buildWinAnnouncement({ mode: 'assoc', stars: 2, score: 900, isNewRecord: false });
+  assert.ok(win.includes('本局完成，2 星，900 分'), win);
+  assert.equal(win.includes('新纪录！'), false);
+  const winNew = RM.buildWinAnnouncement({ mode: 'assoc', stars: 2, score: 900, isNewRecord: true });
+  assert.ok(winNew.includes('新纪录！') && winNew.includes('本局完成，2 星，900 分'), winNew);
+});
+
+test('M3-06/TH-04 关联榜/清空/提示播报文案：buildEmptyLeaderboardText(assoc/classic)、buildClearBoardConfirm(assoc/classic)、buildHintAnnouncement(open/close)', function () {
+  assert.equal(RM.buildEmptyLeaderboardText('assoc'), '关联配对还没有记录，快来试试吧！');
+  assert.equal(RM.buildEmptyLeaderboardText('classic'), '还没有小恐龙留下记录，快来挑战吧！');
+  assert.equal(RM.buildClearBoardConfirm('assoc', '简单'), '仅清空「关联配对 · 简单」的记录吗？经典榜和其他记录不受影响。');
+  assert.equal(RM.buildClearBoardConfirm('assoc', '困难'), '仅清空「关联配对 · 困难」的记录吗？经典榜和其他记录不受影响。');
+  assert.equal(RM.buildClearBoardConfirm('classic', '简单'), '仅清空「简单」的记录吗？其他难度不受影响。');
+  assert.equal(RM.buildHintAnnouncement('open'), '已展开配对提示');
+  assert.equal(RM.buildHintAnnouncement('close'), '已收起配对提示');
+  assert.equal(RM.buildHintAnnouncement('noop'), '', '非 open/close 返回空串');
+  // 提示播报不用于自动收起（仅用户展开/收起/Esc 使用，见 main/hint-view 静态与 [M] 核验）
+});
+
+test('M3-07 提示覆盖层布局不变量与自动收起 VM：hint 展开/收起下 computeLayout 一致（360×640/320×568 D3）；展开不改快照/不启动计时；assoc paused→expanded=false', function () {
+  // 覆盖层不参与布局：assoc D3（5×4）在 360×640 与 320×568 下 cardSize/boardW 不变且 ≥44
+  const assocHardCards = [];
+  for (let i = 0; i < 20; i += 1) {
+    assocHardCards.push({ id: i, pairId: Math.floor(i / 2), symbolId: Catalog.RELATION_PAIRS[Math.floor(i / 2)].faceIds[i % 2], faceUp: false, matched: false });
+  }
+  for (const viewport of [{ w: 360, h: 640 }, { w: 320, h: 568 }, { w: 640, h: 360 }]) {
+    const snap = assocSnapshot(assocHardCards, { difficultyId: 'hard', pairsTotal: 10 });
+    const before = JSON.stringify(snap);
+    const collapsed = RM.buildViewModel(snap, { viewport: viewport, hintExpanded: false });
+    const expanded = RM.buildViewModel(snap, { viewport: viewport, hintExpanded: true });
+    assert.deepEqual(expanded.layout, collapsed.layout, JSON.stringify(viewport) + '：展开/收起下 computeLayout 必须完全一致');
+    assert.equal(expanded.hint.expanded, true);
+    assert.equal(collapsed.hint.expanded, false);
+    assert.equal(expanded.hint.pairs.length, 10);
+    assert.equal(expanded.layout.cardSize >= 44, true, JSON.stringify(viewport) + '：cardSize 必须 ≥44');
+    assert.equal(JSON.stringify(snap), before, 'buildViewModel 不得修改快照（纯函数；展开不启动计时/不改状态）');
+    assert.equal(snap.state, 'playing');
+    assert.equal(snap.elapsedMs, 0);
+  }
+
+  // 与直接 computeLayout 结果一致（覆盖层不是布局输入）
+  const direct = RM.computeLayout({
+    viewport: { w: 360, h: 640 },
+    safeInsets: { top: 0, right: 0, bottom: 0, left: 0 },
+    chrome: { hudH: 76, footerH: 56, pagePadY: 6 },
+    grid: { cols: 5, rows: 4 },
+  });
+  const vm = RM.buildViewModel(assocSnapshot(assocHardCards, { difficultyId: 'hard', pairsTotal: 10 }), { viewport: { w: 360, h: 640 }, hintExpanded: true });
+  assert.deepEqual(vm.layout, direct, 'VM 布局=直接 computeLayout（提示展开不改变卡片尺寸）');
+
+  // 自动收起（VM 强制）：assoc 仅 playing 可展开；paused/result/menu 均 false
+  for (const state of ['paused', 'result', 'menu']) {
+    const snap = assocSnapshot(assocHardCards, { difficultyId: 'hard', pairsTotal: 10, state: state });
+    const v = RM.buildViewModel(snap, { viewport: { w: 360, h: 640 }, hintExpanded: true });
+    assert.equal(v.hint.expanded, false, 'assoc ' + state + ' 时 hint 必须收起');
+  }
+});

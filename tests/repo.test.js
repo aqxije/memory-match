@@ -148,6 +148,13 @@ test('AC-57 Node 无 DOM 可加载：core 全部模块 require 成功且导出�
   assert.equal(core.catalog.RELATION_PAIRS.length, 10);
   assert.equal(typeof core.eventBus.createEventBus, 'function');
   assert.equal(typeof core.dex.createDex, 'function');
+  // Phase 2：关联牌组工厂 + storage.js UMD（createStorage/createKeyRedirectStorage）
+  assert.equal(typeof core.relatedDeck.createRelatedDeck, 'function');
+  assert.equal(typeof core.relatedDeck.supportsPairs, 'function');
+  assert.equal(core.relatedDeck.supportsPairs(18), false, 'D4（18 对）不支持');
+  const storageModule = require('../src/storage.js');
+  assert.equal(typeof storageModule.createStorage, 'function', 'storage.js UMD 必须导出 createStorage');
+  assert.equal(typeof storageModule.createKeyRedirectStorage, 'function', 'storage.js UMD 必须导出 createKeyRedirectStorage');
   assert.ok(core.config.DIFFICULTIES && core.config.SYMBOLS && core.config.CONSTANTS);
 });
 

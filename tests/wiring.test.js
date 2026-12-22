@@ -51,11 +51,11 @@ const FINAL_ORDER = [
   'src/main.js',
 ];
 
-const PHASE1_REQUIRED = [
+const PHASE2_REQUIRED = [
   'src/core/rng.js', 'src/core/catalog.js', 'src/core/config.js', 'src/core/deck.js',
-  'src/core/scoring.js', 'src/core/timer.js', 'src/core/leaderboard.js', 'src/core/settings.js',
+  'src/core/related-deck.js', 'src/core/scoring.js', 'src/core/timer.js', 'src/core/leaderboard.js', 'src/core/settings.js',
   'src/core/event-bus.js', 'src/core/game.js', 'src/core/dex.js', 'src/render-model.js',
-  'src/storage.js', 'src/audio.js', 'src/fx.js', 'src/glyph-view.js', 'src/render.js',
+  'src/storage.js', 'src/audio.js', 'src/fx.js', 'src/glyph-view.js', 'src/render.js', 'src/hint-view.js',
   'src/dex-view.js', 'src/input.js', 'src/main.js',
 ];
 
@@ -139,13 +139,13 @@ function extractSymbols(html) {
   return symbols;
 }
 
-test('TH-10 脚本序=期望序（Phase 1 子集按最终序）：catalog 先于 config、event-bus 先于 game、glyph-view 先于 render、dex-view 后于 render 先于 input；新文件均存在并被加载', function () {
+test('TH-10/M3-05 脚本序=期望序（Phase 2 子集按最终序）：catalog 先于 config、related-deck 在 deck 后、event-bus 先于 game、glyph-view 先于 render、hint-view 在 render 后 dex-view 前；新文件均存在并被加载', function () {
   const scripts = scriptSrcs();
   const unknown = scripts.filter(function (s) { return FINAL_ORDER.indexOf(s) === -1; });
   assert.deepEqual(unknown, [], 'index.html 出现未登记脚本: ' + unknown.join(', '));
 
-  const missing = PHASE1_REQUIRED.filter(function (s) { return scripts.indexOf(s) === -1; });
-  assert.deepEqual(missing, [], 'Phase 1 必需脚本未加载: ' + missing.join(', '));
+  const missing = PHASE2_REQUIRED.filter(function (s) { return scripts.indexOf(s) === -1; });
+  assert.deepEqual(missing, [], 'Phase 2 必需脚本未加载: ' + missing.join(', '));
 
   // 已出现脚本必须符合最终相对顺序（允许 P2/P3 模块尚未出现）
   const presentFinal = FINAL_ORDER.filter(function (s) { return scripts.indexOf(s) !== -1; });
@@ -153,9 +153,11 @@ test('TH-10 脚本序=期望序（Phase 1 子集按最终序）：catalog 先于
 
   const pos = function (s) { return scripts.indexOf(s); };
   assert.ok(pos('src/core/catalog.js') < pos('src/core/config.js'), 'catalog 必须先于 config');
+  assert.ok(pos('src/core/deck.js') < pos('src/core/related-deck.js') && pos('src/core/related-deck.js') < pos('src/core/scoring.js'), 'related-deck 必须在 deck 之后、scoring 之前');
   assert.ok(pos('src/core/event-bus.js') < pos('src/core/game.js'), 'event-bus 必须先于 game');
   assert.ok(pos('src/core/dex.js') < pos('src/render-model.js'), 'dex 必须先于 render-model');
   assert.ok(pos('src/glyph-view.js') < pos('src/render.js'), 'glyph-view 必须先于 render');
+  assert.ok(pos('src/render.js') < pos('src/hint-view.js') && pos('src/hint-view.js') < pos('src/dex-view.js'), 'hint-view 必须在 render 之后、dex-view 之前');
   assert.ok(pos('src/render.js') < pos('src/dex-view.js'), 'dex-view 必须在 render 之后');
   assert.ok(pos('src/dex-view.js') < pos('src/input.js'), 'dex-view 必须在 input 之前');
   assert.equal(pos('src/main.js'), scripts.length - 1, 'main.js 必须最后加载');
@@ -166,7 +168,7 @@ test('TH-10 脚本序=期望序（Phase 1 子集按最终序）：catalog 先于
   }
 });
 
-test('TH-10 boot 清单一致：main.js 启动缺失断言覆盖所有已加载模块（含 Catalog/EventBus/Dex/GlyphView/DexView；Phase 2 后含 RelatedDeck/HintView）', function () {
+test('TH-10/M3-05 boot 清单一致：main.js 启动缺失断言覆盖所有已加载模块（含 Catalog/RelatedDeck/EventBus/Dex/GlyphView/HintView/DexView）', function () {
   const scripts = scriptSrcs();
   const names = bootModules(MAIN);
   assert.ok(names.length >= 10, 'main.js 应保留启动模块断言清单，实际解析到 ' + names.length + ' 项');
@@ -177,7 +179,7 @@ test('TH-10 boot 清单一致：main.js 启动缺失断言覆盖所有已加载�
     assert.ok(names.indexOf(mod) !== -1, 'main.js boot 清单缺少模块: ' + mod + '（对应 ' + script + '）');
   }
   // 关键新增模块显式断言
-  for (const mod of ['Catalog', 'EventBus', 'Dex', 'GlyphView', 'DexView', 'RenderModel']) {
+  for (const mod of ['Catalog', 'RelatedDeck', 'EventBus', 'Dex', 'GlyphView', 'HintView', 'DexView', 'RenderModel']) {
     assert.ok(names.indexOf(mod) !== -1, 'boot 清单必须含 ' + mod);
   }
   // 依赖断言：render.js 需 GlyphView；game.js 需 EventBus（源码级存在即可）
@@ -309,4 +311,107 @@ test('TH-04 非目标清理：index/src 无 M4 限时/M2 双人/M5 闯关/M6 道
   assert.equal(inlineScript, false, 'index.html 不得含内联 <script>');
   const inlineHandler = /\son[a-z]+\s*=\s*["']/i.test(HTML);
   assert.equal(inlineHandler, false, 'index.html 不得含内联 on* 事件属性');
+});
+
+test('M3-07 配对提示静态结构：HUD 内 #assoc-rule + #btn-assoc-hint（aria-expanded=false/aria-controls）；#assoc-hint 在 .board-wrap 内、10 对文本=buildHintViewModel、含 #btn-assoc-hint-close；CSS 绝对定位不参与布局；默认隐藏；非模态', function () {
+  const RM = require('../src/render-model.js');
+  const stylesDir = path.join(ROOT, 'styles');
+  const css = listFilesRecursive(stylesDir, function (f) { return f.endsWith('.css'); })
+    .map(function (f) { return fs.readFileSync(f, 'utf8'); }).join('\n');
+
+  // 规则行（HUD 内，默认隐藏）+ 提示按钮
+  const ruleTag = HTML.match(/<div\b[^>]*id="assoc-rule"[^>]*>/);
+  assert.ok(ruleTag, 'index 必须含 #assoc-rule 规则行');
+  assert.match(ruleTag[0], /\bhidden\b/, '#assoc-rule 默认 hidden（仅 assoc+playing/paused 显示）');
+  const ruleBlock = HTML.match(/<div\b[^>]*id="assoc-rule"[^>]*>[\s\S]*?<\/div>/);
+  assert.ok(ruleBlock && ruleBlock[0].includes('恐龙和它的宝贝是一对'), '#assoc-rule 必须含规则行文本「恐龙和它的宝贝是一对」');
+  assert.ok(ruleBlock[0].includes('id="btn-assoc-hint"'), '#btn-assoc-hint 应在 HUD 规则行内');
+
+  const btnTag = HTML.match(/<button\b[^>]*id="btn-assoc-hint"[^>]*>/);
+  assert.ok(btnTag, 'index 必须含 #btn-assoc-hint 按钮');
+  assert.match(btnTag[0], /type="button"/, '提示按钮必须是 button');
+  assert.match(btnTag[0], /aria-expanded="false"/, '提示按钮默认 aria-expanded="false"');
+  assert.match(btnTag[0], /aria-controls="assoc-hint"/, '提示按钮 aria-controls 指向 #assoc-hint');
+  const btnBlock = HTML.match(/<button\b[^>]*id="btn-assoc-hint"[^>]*>[\s\S]*?<\/button>/);
+  assert.ok(btnBlock && btnBlock[0].includes('配对提示'), '提示按钮文本=配对提示');
+
+  // 覆盖层：位于 .board-wrap 内、默认 hidden、非模态、含 10 对与收起按钮
+  assert.match(HTML, /<div class="board-wrap">[\s\S]*?id="assoc-hint"[\s\S]*?id="board"/, '#assoc-hint 必须位于 .board-wrap 内、棋盘之前');
+  const hintTag = HTML.match(/<div\b[^>]*id="assoc-hint"[^>]*>/);
+  assert.ok(hintTag, 'index 必须含 #assoc-hint 覆盖层');
+  assert.match(hintTag[0], /\bhidden\b/, '#assoc-hint 默认 hidden（默认收起）');
+  assert.equal(/role="dialog"/.test(hintTag[0]), false, '提示层非模态：不得 role="dialog"');
+  assert.equal(/aria-modal/.test(hintTag[0]), false, '提示层非模态：不得 aria-modal');
+  assert.equal(/\binert\b/.test(HTML), false, 'index 不得对提示层/背景使用 inert（非模态）');
+  const hintViewSrc = fs.readFileSync(path.join(SRC_DIR, 'hint-view.js'), 'utf8');
+  assert.equal(/aria-modal|role="dialog"/.test(hintViewSrc), false, 'hint-view 不得设置 dialog/aria-modal（非模态）');
+  assert.equal(/\.inert\b|setAttribute\(['"]inert/.test(hintViewSrc), false, 'hint-view 不得 inert 背景');
+
+  // 10 对静态文本与 VM 完全一致（顺序=RELATION_PAIRS；不泄露牌位）
+  const listMatch = HTML.match(/<ul\b[^>]*id="assoc-hint-pairs"[^>]*>([\s\S]*?)<\/ul>/);
+  assert.ok(listMatch, 'index 必须含 #assoc-hint-pairs 容器');
+  const liTexts = [];
+  const liRe = /<li\b[^>]*>([\s\S]*?)<\/li>/g;
+  let mm;
+  while ((mm = liRe.exec(listMatch[1])) !== null) liTexts.push(mm[1].replace(/<[^>]+>/g, '').trim());
+  const vmTexts = RM.buildHintViewModel({ expanded: true }).pairs.map(function (p) { return p.text; });
+  assert.deepEqual(liTexts, vmTexts, '#assoc-hint-pairs 10 对文本/顺序必须与 buildHintViewModel().pairs 一致');
+  assert.equal(liTexts.length, 10);
+  assert.equal(liTexts.some(function (t) { return /card|位置|第\s*\d+\s*张/.test(t); }), false, '提示文案不得泄露牌位');
+
+  const closeTag = HTML.match(/<button\b[^>]*id="btn-assoc-hint-close"[^>]*>/);
+  assert.ok(closeTag, 'index 必须含 #btn-assoc-hint-close 收起按钮');
+  assert.match(closeTag[0], /type="button"/, '收起按钮必须是 button');
+  const closeBlock = HTML.match(/<button\b[^>]*id="btn-assoc-hint-close"[^>]*>[\s\S]*?<\/button>/);
+  assert.ok(closeBlock && closeBlock[0].includes('收起'), '收起按钮文本=收起');
+
+  // CSS：覆盖层绝对定位覆盖 .board-wrap（不参与布局/不挤压棋盘）；.board-wrap 为定位上下文
+  assert.match(css, /\.assoc-hint\s*\{[^}]*position:\s*absolute/, '.assoc-hint 必须 position:absolute（覆盖层，不参与布局）');
+  assert.match(css, /\.assoc-hint\s*\{[^}]*inset:\s*0/, '.assoc-hint 必须 inset:0 覆盖棋盘区域');
+  assert.match(css, /\.board-wrap\s*\{[^}]*position:\s*relative/, '.board-wrap 必须 position:relative（覆盖层定位上下文）');
+  assert.equal(/\.board-wrap\s*\{[^}]*flex:\s*0/.test(css), false, '.board-wrap 不应因提示层改变 flex 布局');
+});
+
+test('M3-05/M3-07 关联入口/D4/模式宿主静态：index 含 #btn-start-assoc（aria-label/aria-describedby、无 disabled）与 #assoc-note D4 文案；main 含 supportsPairs D4 守卫/aria-disabled/assoc 重定向/activeMode/RelatedDeck/HintView；Esc hint 路由', function () {
+  const D4_NOTE = '关联配对先开放 简单 / 普通 / 困难，挑战难度以后再来';
+  // 入口：真实 button、可聚焦（不用 disabled），D4 用 aria-disabled 动态守卫
+  const startAssocTag = HTML.match(/<button\b[^>]*id="btn-start-assoc"[^>]*>/);
+  assert.ok(startAssocTag, 'index 必须含 #btn-start-assoc 入口');
+  assert.match(startAssocTag[0], /type="button"/, '关联入口必须是真实 button');
+  assert.match(startAssocTag[0], /aria-label="关联配对：恐龙找蛋"/, '关联入口 aria-label=关联配对：恐龙找蛋');
+  assert.match(startAssocTag[0], /aria-describedby="assoc-note"/, '关联入口 aria-describedby=assoc-note');
+  assert.equal(/\sdisabled(\s|=|>)/.test(startAssocTag[0]), false, '关联入口不得静态 disabled（D4 用 aria-disabled + no-op，保持 Tab 可达）');
+  assert.equal(/aria-disabled="true"/.test(startAssocTag[0]), false, '静态 HTML 不应预设 aria-disabled=true（由 main 按难度动态设置）');
+  const noteBlock = HTML.match(/<p\b[^>]*id="assoc-note"[^>]*>([\s\S]*?)<\/p>/);
+  assert.ok(noteBlock, 'index 必须含 #assoc-note');
+  assert.equal(noteBlock[1].trim(), D4_NOTE, '#assoc-note 文本=D4 提示（SPEC §2.3 原文）');
+  assert.match(noteBlock[0], /\bhidden\b/, '#assoc-note 默认 hidden（仅 D4 时显示）');
+  const assocBtnBlock = HTML.match(/<button\b[^>]*id="btn-start-assoc"[^>]*>[\s\S]*?<\/button>/);
+  assert.ok(assocBtnBlock && assocBtnBlock[0].includes('恐龙找蛋'));
+
+  // main：mode host / D4 守卫 / assoc 独立榜重定向 / 提示接线
+  assert.ok(MAIN.includes('RelatedDeck'), 'main 必须使用 RelatedDeck（牌组/D4 守卫）');
+  assert.ok(MAIN.includes('supportsPairs'), 'main 必须用 RelatedDeck.supportsPairs 做 D4 守卫');
+  assert.ok(MAIN.includes('aria-disabled'), 'main 必须动态设置 aria-disabled（D4 禁用态）');
+  assert.ok(MAIN.includes(D4_NOTE), 'main 必须含 D4 提示文案（点击 no-op 时播报）');
+  assert.ok(MAIN.includes('mm.v1.leaderboard.assoc'), 'main 必须把 assoc 榜重定向到 mm.v1.leaderboard.assoc');
+  assert.ok(MAIN.includes('createKeyRedirectStorage'), 'main 必须用 createKeyRedirectStorage 做模式隔离');
+  assert.ok(MAIN.includes('activeMode'), 'main 必须维护 activeMode（assoc 返回菜单保持/每日重置 classic 由宿主控制）');
+  assert.ok(MAIN.includes('HintView'), 'main 必须装配 HintView');
+  assert.ok(MAIN.includes('hintView') && /hintView\.close\(true\)/.test(MAIN), 'main 必须在重开/切模式/结算/暂停等事件静默自动收起提示（close(true)）');
+  assert.ok(MAIN.includes('buildHintAnnouncement') || MAIN.includes('hintView'), '提示展开/收起播报由 main/hint-view 接线');
+
+  // render/input/hint-view：getTopmostModal 含 hint；Esc 优先级 confirm>dex>hint>FSM；hint-view 非模态导出
+  const renderSrc = fs.readFileSync(path.join(SRC_DIR, 'render.js'), 'utf8');
+  assert.ok(renderSrc.includes('getTopmostModal'), 'render 必须暴露 getTopmostModal');
+  assert.ok(renderSrc.includes('resolveModal') && renderSrc.includes('hintOpen'), 'getTopmostModal 必须基于 RM.resolveModal({confirm,dex,hint})');
+  const inputSrc = fs.readFileSync(path.join(SRC_DIR, 'input.js'), 'utf8');
+  assert.ok(inputSrc.includes('getTopmostModal'), 'input 必须使用 renderer.getTopmostModal 决定 Esc 优先级');
+  assert.ok(/top === 'hint'/.test(inputSrc), 'input 必须在 Esc 中优先关闭 hint（confirm>dex>hint>FSM）');
+  assert.ok(inputSrc.includes('closeHint'), 'input 必须调用 actions.closeHint（hint 打开时 Esc 不暂停）');
+  const hintViewSrc = fs.readFileSync(path.join(SRC_DIR, 'hint-view.js'), 'utf8');
+  assert.ok(hintViewSrc.includes('createHintView'), 'hint-view.js 必须导出 createHintView');
+  assert.ok(hintViewSrc.includes('MM.Platform.HintView'), 'hint-view.js 必须挂 MM.Platform.HintView');
+  assert.ok(/sync\s*:/.test(hintViewSrc) && /close\s*:/.test(hintViewSrc) && /isOpen\s*:/.test(hintViewSrc), 'hint-view 必须提供 sync/close/isOpen（自动收起与 Esc 判定）');
+  assert.ok(hintViewSrc.includes('aria-expanded'), 'hint-view 必须同步 aria-expanded');
 });

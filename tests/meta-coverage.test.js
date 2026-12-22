@@ -1,14 +1,14 @@
 'use strict';
 
 /**
- * AC 覆盖自检（Phase 1 增量；最终口径 77 [L] 行 + 19 [M] 行）：
- * 1) 旧 39 条 [L] AC 全部保留；Phase 1 新增 [L]/[L+M] AC 均有映射（最终 77 行）；
+ * AC 覆盖自检（Phase 2 增量；最终口径 77 [L] 行 + 19 [M] 行）：
+ * 1) 旧 39 条 [L] AC 全部保留；Phase 1/2 新增 [L]/[L+M] AC 均有映射（当前 72 行，最终 77）；
  * 2) 映射文件存在且文件内含该 AC 编号；关键用例名与真实 test() 一致（支持「…」前缀）；
  * 3) [M]/[L+M] 人工核验映射独立成表（19 行），V# 合法、唯一、覆盖 V1–V15，不混入 [L] 主表；
  *    repo 精简版不含 docs/（.gitignore 排除）：REG-07 自包含；本地存在 docs/arch/dino-verification.md 时附加核对 V# 存在；
  * 4) AC-COVERAGE 顶部统计（用例数/文件数/helpers/[L] AC/[M] AC）与实际一致；
  * 5) REG-02：行为断言基线保护（既有测试文件用例数不减少、既有「配对失败」用例名保留）。
- * Phase 2（M3）/Phase 3（M8）补齐时：扩展 NEW_L_ACS、DUAL_ACS、EXPECTED_FILES 与统计即可。
+ * Phase 3（M8）补齐时：扩展 NEW_L_ACS、EXPECTED_FILES 与统计即可（M8 未交付则删 M8 行/测试并同步）。
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -42,12 +42,13 @@ const ALL_SPEC_ACS = [
   'REG-01', 'REG-02', 'REG-03', 'REG-04', 'REG-05', 'REG-06', 'REG-07', 'REG-08',
 ];
 
-// Phase 1 已映射的新增 [L]/[L+M] AC（23 条；Phase 2 加 M3、Phase 3 加 M8、REG-01/03/04）
+// 已映射的新增 [L]/[L+M] AC（Phase 1：23 条 + Phase 2：10 条 = 33 条；Phase 3 加 M8 5 条 → 38）
 const NEW_L_ACS = [
   'TH-01', 'TH-02', 'TH-03', 'TH-04', 'TH-05', 'TH-09', 'TH-10',
   'SYM-01', 'SYM-02', 'SYM-03', 'SYM-04', 'SYM-07', 'SYM-08',
   'M1-01', 'M1-02', 'M1-03', 'M1-04', 'M1-05', 'M1-06',
-  'REG-02', 'REG-05', 'REG-06', 'REG-08',
+  'M3-01', 'M3-02', 'M3-03', 'M3-04', 'M3-05', 'M3-06', 'M3-08',
+  'REG-01', 'REG-02', 'REG-03', 'REG-04', 'REG-05', 'REG-06', 'REG-08',
 ];
 
 // [M] 独立项（11）与 [L+M] 双表项（8）= [M] 表 19 行
@@ -59,10 +60,12 @@ const REQUIRED_M_ACS = M_ONLY_ACS.concat(DUAL_ACS);
 
 const EXPECTED_FILES = [
   'tests/cards.test.js', 'tests/catalog.test.js', 'tests/config.test.js', 'tests/dex.test.js',
-  'tests/events.test.js', 'tests/leaderboard.test.js', 'tests/meta-coverage.test.js',
+  'tests/events.test.js', 'tests/game-seams.test.js', 'tests/leaderboard.test.js', 'tests/meta-coverage.test.js',
+  'tests/related-deck.test.js',
   'tests/render-model.test.js', 'tests/render-model-dino.test.js', 'tests/repo.test.js',
   'tests/scoring.test.js', 'tests/settings.test.js', 'tests/stars.test.js',
-  'tests/state-machine.test.js', 'tests/theme-copy.test.js', 'tests/timer.test.js', 'tests/wiring.test.js',
+  'tests/state-machine.test.js', 'tests/storage-redirect.test.js', 'tests/theme-copy.test.js',
+  'tests/timer.test.js', 'tests/wiring.test.js',
 ];
 const EXPECTED_HELPERS = ['fake-clock.js', 'fake-storage.js', 'seeded-rng.js', 'recorder.js', 'harness.js'];
 
@@ -138,13 +141,13 @@ function collectTestNames() {
   return names;
 }
 
-test('AC-58 覆盖映射完整：旧 39 条 + Phase 1 新增 [L] AC 均有测试映射', function () {
+test('AC-58 覆盖映射完整：旧 39 条 + Phase 1/2 新增 [L] AC 均有测试映射', function () {
   const rows = parseCoverage().main;
   const mapped = new Set(rows.map(function (row) { return row.ac; }));
   const missing = REQUIRED_L_ACS.filter(function (ac) { return !mapped.has(ac); });
   assert.deepEqual(missing, [], '缺少 [L] AC 映射: ' + missing.join(', '));
   assert.equal(LEGACY_L_ACS.length, 39, '旧 [L] AC 应为 39 条');
-  assert.equal(REQUIRED_L_ACS.length, 62, 'Phase 1 映射应有 62 条 [L] AC（旧 39 + 新 23；最终 77）');
+  assert.equal(REQUIRED_L_ACS.length, 72, 'Phase 2 映射应有 72 条 [L] AC（旧 39 + 新 33；最终 77）');
   assert.equal(rows.length, REQUIRED_L_ACS.length, '覆盖表 [L] 行数应等于常量数，实际 ' + rows.length);
 });
 
@@ -218,7 +221,7 @@ test('AC-58 AC-COVERAGE 顶部统计与实际一致（防 Q-12 复发）', funct
   assert.equal(Number(mMatch[1]), REQUIRED_M_ACS.length, 'AC-COVERAGE [M] AC 数与常量不一致');
 });
 
-test('AC-58 用例文件齐全：Phase 1 测试文件与 helpers 均存在', function () {
+test('AC-58 用例文件齐全：Phase 2 测试文件与 helpers 均存在', function () {
   for (const file of EXPECTED_FILES) {
     assert.ok(fs.existsSync(path.join(ROOT, file)), '缺少测试文件: ' + file);
   }
@@ -249,7 +252,8 @@ test('AC-58/REG-06 新增 AC 收录完整：已映射新 AC 均在 SPEC 49 条�
     if (mainIds.includes(ac)) assert.ok(mIds.includes(ac), '[L+M] AC 在 [M] 表缺失: ' + ac);
   }
   const implementedDual = DUAL_ACS.filter(function (ac) { return mainIds.includes(ac); });
-  assert.ok(implementedDual.length >= 6, 'Phase 1 至少 6 条 [L+M] 已双表（TH-01/03/05/10、SYM-03、REG-08）');
+  assert.ok(implementedDual.length >= 7, 'Phase 2 至少 7 条 [L+M] 已双表（TH-01/03/05/10、SYM-03、M3-05、REG-08；M8-06 待 Phase 3）');
+  assert.ok(mainIds.includes('M3-05'), 'M3-05 [L+M] 应在 Phase 2 进入 [L] 主表');
 });
 
 test('AC-58/REG-07 [M] 人工映射有效（自包含）：[M]/[L+M] 行 V# 合法、唯一、覆盖 V1–V15；[M] 不混入 [L] 主表；[L+M] 双表一致；本地有 docs 时附加核对', function () {
@@ -300,8 +304,8 @@ test('AC-58/REG-08 强校验保持：旧 39 条 [L] 不丢失；新 [L] 行文�
     assert.ok(row.caseNames.length >= 1, row.ac + ' 缺少关键用例名');
   }
   const actualNames = Array.from(collectTestNames());
-  assert.ok(actualNames.length >= 160, '用例总数不得低于 Phase 1 基线（≥160），实际 ' + actualNames.length);
-  assert.ok(listTestFiles().length >= 17, '测试文件数不得减少（应 ≥17）');
+  assert.ok(actualNames.length >= 200, '用例总数不得低于 Phase 2 基线（≥200），实际 ' + actualNames.length);
+  assert.ok(listTestFiles().length >= 20, '测试文件数不得减少（应 ≥20）');
   const helpers = fs.readdirSync(path.join(TESTS_DIR, 'helpers')).filter(function (n) { return n.endsWith('.js'); });
   assert.equal(helpers.length, 5, 'helpers 数应保持 5');
 });

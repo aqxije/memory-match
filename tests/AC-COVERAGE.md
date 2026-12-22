@@ -3,19 +3,19 @@
 > 交付：tests/（Node 内置 node:test，零第三方依赖，无 DOM）
 > 权威：docs/spec/SPEC-dino.md v2.0 §4（49 条 AC：TH 10 / SYM 8 / M1 9 / M3 8 / M8 6 / REG 8；[L] 30 / [M] 11 / [L+M] 8）、docs/arch/dino-design.md、docs/arch/dino-verification.md
 > 运行命令：`node --test tests/`（仓库根执行，退出码 0 即全绿）
-> Phase 口径：v1.0 旧 39 条 [L] AC 全部保留；v2 分 Phase 增量收录——**当前 Phase 1（主题+M1）已映射 [L] 62 行（旧 39 + 新 23）与 [M] 19 行**；Phase 2（M3）与 Phase 3（M8）补齐后最终 **[L] 77 行**（旧 39 + [L] 30 + [L+M] 8）与 **[M] 19 行**（11 [M] + 8 [L+M]）。
+> Phase 口径：v1.0 旧 39 条 [L] AC 全部保留；v2 分 Phase 增量收录——**当前 Phase 2（主题+M1+M3）已映射 [L] 72 行（旧 39 + Phase 1 新增 23 + Phase 2 新增 10）与 [M] 19 行**；Phase 3（M8）补齐后最终 **[L] 77 行**（旧 39 + [L] 30 + [L+M] 8）与 **[M] 19 行**（11 [M] + 8 [L+M]）；M8 若未交付则 M8 行标 N/A 并移除 daily 测试。
 > 假 timer 口径：SPEC §13.1 I-01 / logic.md §7.2 —— 二翻后不推进时钟 → flipCount=2/LOCKED；advance(0) → 判定执行；AC-10 再 advance(800) → 翻回。
 
 ## 1. 覆盖总览
 
 | 项目 | 值 |
 |---|---|
-| 用例数 | 175（旧 122 + Phase 1 新增 49 + meta 增补 4；Phase 2/3 增加后同步） |
-| 测试文件 | 17 个用例文件 + 5 个 helpers（Phase 2/3 增 related-deck/storage-redirect/game-seams/daily → 21） |
-| [L] AC | 62（旧 39 + Phase 1 新增 23；最终 77 = 旧 39 + [L] 30 + [L+M] 8） |
+| 用例数 | 212（旧 122 + Phase 1 新增 49 + meta 增补 4 + Phase 2 新增 37；Phase 3 增加后同步） |
+| 测试文件 | 20 个用例文件 + 5 个 helpers（Phase 3 增 daily → 21） |
+| [L] AC | 72（旧 39 + Phase 1 新增 23 + Phase 2 新增 10；最终 77 = 旧 39 + [L] 30 + [L+M] 8） |
 | [M] AC | 19（11 [M] + 8 [L+M]；Phase 1 已含全部 19 行） |
 | 断言方式 | 全部在 Node 无 DOM 环境；时间用假时钟推进，不依赖真实 sleep；随机用固定种子；存储用 fake storage |
-| Phase 进度 | Phase 1 已映射：TH 7 / SYM 6 / M1 6 / REG 4；待 Phase 2：M3 7 + REG-01/03/04；待 Phase 3：M8 5 |
+| Phase 进度 | Phase 1 已映射：TH 7 / SYM 6 / M1 6 / REG 4；Phase 2 已映射：M3 7 + REG-01/03/04；待 Phase 3：M8 5（M8-01..04、M8-06） |
 
 ## 2. [L] 自动映射
 
@@ -63,7 +63,7 @@
 | AC-58 | 单条命令全绿 + 覆盖映射完整（本文件被元测试校验：AC 编号/文件/用例名/统计一致性） | tests/meta-coverage.test.js + 全量运行 | 「AC-58 覆盖映射完整…」「AC-58 映射的测试文件存在…」「AC-58 覆盖表关键用例名与真实 test() 名称一致…」「AC-58 AC-COVERAGE 顶部统计与实际一致…」 |
 | AC-63 | playing + hidden → paused、计时冻结；visible 不自动继续 | tests/state-machine.test.js | 「AC-63 切后台自动暂停…」「AC-63 非 PLAYING 时切后台…」 |
 
-### 2.2 新增 [L]/[L+M] 映射（Phase 1：TH / SYM / M1 / REG）
+### 2.2 新增 [L]/[L+M] 映射（Phase 1 + Phase 2：TH / SYM / M1 / M3 / REG）
 
 | AC | 判定口径摘要 | 测试文件 | 关键用例 |
 |---|---|---|---|
@@ -73,7 +73,7 @@
 | TH-04 | 用户可见文案（index+src 去注释）主题化且无负向词；文案表关键句；无 M4 入口/文案 | tests/theme-copy.test.js、tests/render-model-dino.test.js | 「TH-04 负向词扫描（C6）…」「TH-04/TH-01/SYM-08 旧主题词…」「TH-04/TH-02 主题/M1/经典文案表关键句…」「M3-06/TH-04 播报与文案纯函数…」 |
 | TH-05 | 音效仅 WebAudio 合成（AudioContext/webkitAudioContext）；flip/match/mismatch/win/button 键；无外部音频；静音持久化沿用 AC-39 | tests/theme-copy.test.js | 「TH-05 音效静态契约：…」 |
 | TH-09 | README 与实现一致（主名/副标/24 池/图鉴/新键/艺术化非科学复原/Emoji 11.0/已知限制/非目标句/测试命令） | tests/wiring.test.js | 「TH-09 README 同步：…」 |
-| TH-10 | 脚本序/boot 一致；sprite 覆盖；体积/行数；新键约束/无 mm.v1.dino.*；核心模块可 require | tests/wiring.test.js | 「TH-10 脚本序=期望序…」「TH-10 boot 清单一致…」「TH-10 体积/行数…」「TH-10/REG-05 依赖与键…」 |
+| TH-10 | 脚本序/boot 一致；sprite 覆盖；体积/行数；新键约束/无 mm.v1.dino.*；核心模块可 require | tests/wiring.test.js | 「TH-10/M3-05 脚本序=期望序…」「TH-10/M3-05 boot 清单一致…」「TH-10 体积/行数…」「TH-10/REG-05 依赖与键…」 |
 | SYM-01 | 18 物种冻结内容/字段合法/事实红线；10 对覆盖 10 物种、其余 8 物种无关联面 | tests/catalog.test.js | 「SYM-01 18 物种与 SPEC §2.1 完全一致…」「SYM-01 物种字段合法…」「SYM-01 事实红线…」「SYM-01 10 对覆盖 10 个物种…」 |
 | SYM-02 | FACES=28=18+6+4；face id 唯一/字段完整；CLASSIC_SYMBOLS=24 顺序；config.SYMBOLS 同引用；环境/关联面归属 emoji | tests/catalog.test.js | 「SYM-02 FACES=28…」「SYM-02 恐龙面与 18 物种一一对应…」「SYM-02 6 环境面归属与 emoji…」「SYM-02 4 新增关联面归属与 emoji…」「SYM-02 CLASSIC_SYMBOLS=24…」 |
 | SYM-03 | 内联 SVG sprite 覆盖 18 个 dino-<id>；viewBox 0 0 64 64；aria-hidden；无 script/foreignObject/image/外部 href；emoji 面不走 SVG | tests/wiring.test.js | 「SYM-03 sprite 覆盖：…」 |
@@ -90,6 +90,17 @@
 | REG-05 | 安全/工程：全仓扫描（repo 自动覆盖新文件）；新 core 可 require；脚本序/boot/键约束 | tests/wiring.test.js | 「TH-10/REG-05 依赖与键…」 |
 | REG-06 | 新 AC 收录完整（[L] 行数/编号唯一/[M] 表 19 行/旧 39 不丢失）；AC-COVERAGE/TEST-REPORT 更新 | tests/meta-coverage.test.js | 「AC-58/REG-06 新增 AC 收录完整：…」 |
 | REG-08 | 交付门槛：强校验保持、统计/用例名/文件/helpers 一致、全量 node --test 退出码 0 | tests/meta-coverage.test.js | 「AC-58/REG-08 强校验保持：…」 |
+
+| M3-01 | 关联牌组结构/双射/supportsPairs/边界/自定义关系对；经典牌组回归 | tests/related-deck.test.js | 「M3-01 D1–D3 牌组结构…」「M3-01 同 pair 两面不同且同 speciesId…」「M3-01 同 seed 可复现…」「M3-01 supportsPairs…」「M3-01 边界…」「M3-01 自定义 relationPairs…」 |
+| M3-02 | D1–D3 抽取：RELATION_PAIRS 副本 rng 洗牌取前 6/8/10；D3=全部 10 对；同 seed 同子集、多 seed 覆盖 10 对 | tests/related-deck.test.js | 「M3-02 抽取规则…」 |
+| M3-03 | 关联模式判定按 pairId：同 pair 异面成功/错配 800ms/连击/计分/暂停/切后台/重开/结算同经典 | tests/game-seams.test.js | 「M3-03 assoc 判定…」「M3-03 assoc 暂停/切后台/重开/结算同经典…」 |
+| M3-04 | storage 键重定向：精确映射/未命中透传/null 会话内存/isDegraded 透传；assoc 榜隔离/清空只清 assoc/损坏降级；键约束；经游戏实例隔离 | tests/storage-redirect.test.js、tests/game-seams.test.js | 「M3-04 storage.js UMD…」「M3-04 精确映射…」「M3-04/M8-04 映射目标 null…」「M3-04 isDegraded 透传…」「M3-04 assoc 榜隔离…」「M3-04/REG-04 assoc 榜语义…」「M3-04/TH-10 键约束…」「M3-04 assoc 独立榜（经游戏实例）…」 |
+| M3-05 | 模式宿主/恒等：默认 classic；assoc/daily 快照 mode；重开/返回/结算保持；脚本序/boot/入口/D4 静态；无定时器泄漏 | tests/game-seams.test.js、tests/wiring.test.js | 「M3-05 mode 只读…」「M3-05 assoc 模式生命周期…」「TH-10/M3-05 脚本序=期望序…」「TH-10/M3-05 boot 清单一致…」「M3-05/M3-07 关联入口/D4/模式宿主静态…」 |
+| M3-06 | 关联 aria/HUD/relationHint；提示 VM（10 对/默认收起/仅 playing 展开）；关联播报（是一对+连击+首次发现合并）；错配 3 条；关联榜/清空/提示播报文案 | tests/render-model-dino.test.js | 「M3-06 关联 aria/HUD…」「M3-06 配对提示 VM…」「M3-06 关联播报…」「M3-06/TH-04 关联榜/清空/提示播报文案…」 |
+| M3-08 | 关联对/环境对→图鉴：speciesIdsForCards 两面去重同物种；D3 10 对 collect 各 +1；环境/关联元素不入库 | tests/game-seams.test.js、tests/catalog.test.js、tests/dex.test.js | 「M3-08 关联对→图鉴…」「M1-02/M3-08 speciesIdsForCards…」「M1-02/M3-08 环境/关联面归属…」 |
+| REG-01 | 经典恒等：默认 deckFactory=Deck.createDeck；默认/显式 classic cards/事件/快照一致；快照仅新增 mode；固定 seed 经典牌组基线不变 | tests/game-seams.test.js、tests/related-deck.test.js | 「REG-01 默认 deckFactory 恒等…」「REG-01 默认 vs 显式 classic…」「REG-01 快照仅新增 mode…」「REG-01/M3-01 经典牌组回归…」 |
+| REG-03 | 旧档兼容：预置 v1 经典键 → 读取原样、读不改旧键、无迁移/无新键；assoc 不污染经典 | tests/game-seams.test.js、tests/dex.test.js | 「REG-03 旧档兼容 + REG-04 降级…」「M1-04/REG-03 clear…」 |
+| REG-04 | 降级：storage 抛异常（get/set/remove）→ 经典/assoc 创建、开局、结算、榜均不抛；写失败内存态；损坏键不拖垮经典 | tests/game-seams.test.js、tests/storage-redirect.test.js | 「REG-03 旧档兼容 + REG-04 降级…」「M3-04/REG-04 assoc 榜语义…」 |
 
 ## 3. [M] / [L+M] 人工核验映射（19 行；Phase 1 已全量登记）
 
@@ -119,7 +130,8 @@
 
 - **白名单（REG-02；11–14 条）**：仅 `cards.test.js`（AC-14 符号池 emoji→glyph）、`config.test.js`（AC-14 标题/字段允许改，可保留）、`render-model.test.js`（初始 playing/glyph+aria、getSymbol；另 3 条条件项）、`repo.test.js`（AC-57 扩展新 core require）、`meta-coverage.test.js`（新 AC 清单/统计/解析器/4 条新增）为有意更新；`cards`/`config`/`render-model`/`repo` 的行为断言零修改；既有测试名「配对失败」等不改（TH-04 豁免）；`tests/` 不参与负向词扫描。
 - **元测试**：`REQUIRED_L_ACS`（62，最终 77）、`REQUIRED_M_ACS`（19）、`DUAL_ACS`（8）、`EXPECTED_FILES`（17，最终 21）；行数=常量数、AC 唯一、文件存在且含 AC、关键用例名=真实 `test()`、统计（用例数/测试文件/helpers/[L] AC/[M] AC）一致；`[M]` V# 校验**自包含**（合法/唯一/在 V1–V15 内、REG-07 覆盖全部 15 项；干净副本无 `docs/` 仍通过；本地存在 `docs/arch/dino-verification.md` 时附加核对 V# 存在）；旧 39 条不丢失；强校验只增不减。
-- **Phase 2/3 待补**：M3-01/02/03/04/06/08 与 M3-05 的 [L] 行（related-deck/storage-redirect/game-seams/render-model-dino/wiring/theme-copy）；M8-01/02/03/04/06 的 [L] 行（daily/game-seams/render-model-dino/wiring）；REG-01/03/04 的 [L] 行（game-seams/storage-redirect/dex）。补齐后 [L] 77 行、用例约 215、文件 21。
+- **Phase 3 待补（M8，可选尾项）**：M8-01/02/03/04/06 的 [L] 行（daily/game-seams/render-model-dino/wiring/theme-copy）；补齐后 [L] 77 行、用例约 221–222、文件 21。**M8 若未交付**：M8 行标 N/A、删除 daily 测试与 M8 相关用例，`REQUIRED_*`/统计同步回退；README/TEST-REPORT 注明。
+- **Phase 2 已完成**：M3-01/02/03/04/05/06/08 与 REG-01/03/04 已映射；Phase 2 白名单仅 `repo.test.js` AC-57 扩展（related-deck/storage require）+ `helpers/harness.js` `requireCore` 扩展 + `meta` 联动（不改行为断言；cards/config/render-model/状态机等零改动）。
 - **辅助测试**：假时钟契约、状态迁移矩阵、边界 E1–E5、事件顺序/订阅/重入、安全扫描、全仓零依赖、布局算法等（见 §2.1 映射）。
 
 ## 5. helpers（tests/helpers/）

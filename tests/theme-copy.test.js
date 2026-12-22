@@ -129,3 +129,28 @@ test('TH-05 音效静态契约：仅 WebAudio 合成（AudioContext/webkitAudioC
   const settingsTests = fs.readFileSync(path.join(__dirname, 'settings.test.js'), 'utf8');
   assert.ok(settingsTests.includes('AC-39 静音持久化'), '静音持久化逻辑面应由既有 settings.test 覆盖');
 });
+
+test('TH-04/M3-07 关联/提示/D4 文案：规则行、配对提示/收起、展开/收起播报、关联错配 3 条、关联榜标题/空榜/清空确认、D4 提示、关联开始播报；无 M4 限时文案', function () {
+  const required = [
+    '关联配对：恐龙找蛋', '恐龙找蛋',
+    '恐龙和它的宝贝是一对', '配对提示', '收起',
+    '已展开配对提示', '已收起配对提示',
+    '关联配对开始，恐龙和它的宝贝是一对',
+    '关联配对先开放 简单 / 普通 / 困难，挑战难度以后再来',
+    '恐龙排行榜 · 关联配对',
+    '关联配对还没有记录，快来试试吧！',
+    '仅清空「关联配对', '经典榜和其他记录不受影响',
+    '关联配对 · ',
+    '它们不是一家的哦～', '再找找它的宝贝！', '没关系，记住位置',
+    '两张不是一对，再试一次',
+  ];
+  const missing = required.filter(function (text) { return !USER_TEXT.includes(text); });
+  assert.deepEqual(missing, [], 'M3/提示/D4 文案关键句缺失: ' + missing.join('、'));
+
+  // M4 限时挑战不做：无入口/文案（背景词与 README 非目标句不在扫描面）
+  for (const word of ['限时', '倒计时', '火山挑战', '生命值']) {
+    assert.equal(USER_TEXT.includes(word), false, '用户可见文案不得出现 M4 限时相关词: ' + word);
+  }
+  // 提示层文本不泄露牌位（静态 10 对只含配对文本）
+  assert.equal(/第\s*\d+\s*张|位置\s*\d+/.test(USER_TEXT), false, '提示/文案不得泄露牌位');
+});

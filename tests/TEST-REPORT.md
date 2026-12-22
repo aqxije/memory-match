@@ -1,6 +1,63 @@
 # 自动化测试运行报告（TEST-REPORT）
 
-## v2.0 Phase 1（恐龙翻翻乐 · 主题 + M1 图鉴）· 2026-12-22
+## v2.0 Phase 2（M3 关联配对 + 独立榜 + 提示覆盖层 + 模式宿主）· 2026-12-22
+
+| 项目 | 内容 |
+|---|---|
+| 任务 | T10 测试实现 · Phase 2（test-engineer） |
+| 分支/基线 | `feat/dino-theme`；实现 commit `0330205`（父 `1afb7e7`/`8961a7c`）；测试提交见 `git log`（`test(dino): Phase 2 tests ...`） |
+| 环境 | Node.js v26.13.0；仓库根 `/home/l/文档/deepseek-harness/default-workspace` |
+| 命令 | `node --test tests/` |
+| 结果 | **tests 212 / pass 212 / fail 0 / cancelled 0 / skipped 0 / todo 0**，退出码 **0**；干净副本（无 `docs/`、无 `reviews/`）同 **212/212、exit 0** |
+| 首屏 | **201,388 B = 196.67 KiB** ≤ 200 KiB（余量 3,412 B）；sprite 27,226 B ≤60KB；render.js 499 行 ≤500 |
+| 约束 | 无 DOM、无真实 sleep、无网络；假时钟/固定种子/fake storage；零第三方依赖 |
+
+### 运行证据
+
+```text
+$ node --test tests/
+ℹ tests 212
+ℹ pass 212
+ℹ fail 0
+$ echo $?
+0
+```
+
+- Phase 2 实现提交：`0330205 feat(dino): Phase 2 M3 related pairs + assoc leaderboard + hint overlay + mode host`（仅 `index.html`/`src/**`/`styles/**`，**不含 tests/**）；`1afb7e7` 为 360×640/320×568 菜单/布局小修。
+- 逐文件用例数（合计 212）：cards 8、catalog 13、config 8、dex 14、events 11、**game-seams 13**、leaderboard 14、meta-coverage 10、**related-deck 8**、render-model 21、render-model-dino 15、repo 7、scoring 7、settings 8、stars 6、state-machine 17、**storage-redirect 8**、theme-copy 6、timer 9、wiring 9。
+- 测试文件 20 + helpers 5；AC-COVERAGE 顶部统计 `用例数 212 / 20 个用例文件 + 5 个 helpers / [L] AC 72 / [M] AC 19`，与 meta 校验一致。
+
+### 新增测试（Phase 2：37 条）
+
+- 新 3 文件 29 条：`related-deck.test.js` 8（D1–D3 12/16/20 张、同 pair 异面同物种、20 面唯一、可复现、不改 RELATION_PAIRS、supportsPairs 1..10/18/非法、pairs>10 与非正整数 RangeError、rng 非函数 TypeError、自定义 relationPairs、经典牌组基线）、`storage-redirect.test.js` 8（storage UMD/Node 降级、精确映射、null 会话内存、isDegraded、assoc 榜隔离/清空/损坏/写失败、daily 映射 null、键约束）、`game-seams.test.js` 13（默认 deckFactory 恒等/ctx={pairs,rng}、默认 vs 显式 classic 事件/快照一致、快照仅新增 mode、assoc 判定/错配 800ms/暂停/切后台/重开/结算、模式生命周期、经游戏实例 assoc 榜隔离、旧档+降级、core 不写 dex、createRng 每轮重置、initialDifficulty 不写 settings、关联对→图鉴）。
+- 既有增补 8 条：`render-model-dino` +5（关联 aria/HUD/relationHint、提示 VM 10 对/默认收起/仅 playing 展开、关联播报+连击+首次发现合并+错配 3 条、关联榜/清空/提示播报文案、提示覆盖层布局不变量+自动收起）、`wiring` +2（提示静态结构/CSS 绝对定位/非模态/10 对文本=VM、D4 入口与模式宿主/Esc hint 路由静态）、`theme-copy` +1（关联/提示/D4 文案 + 无 M4 限时文案）。
+- 既有文件更新：`repo` AC-57 扩 related-deck + storage UMD 断言；`helpers/harness.js` `requireCore` 增 relatedDeck；`meta-coverage` 常量/统计/映射同步（仍 10 条）；`AC-COVERAGE` 增 Phase 2 10 行（M3-01/02/03/04/05/06/08、REG-01/03/04）。
+
+### 白名单与行为断言（零放宽）
+
+- **Phase 2 未修改任何既有行为断言**：`cards/config/render-model/state-machine/events/scoring/stars/leaderboard/settings/timer` 相对 Phase 1 零 diff；`REG-02` 基线保护（17/11/7/6/14/8/9 与既有「配对失败」用例名）仍绿。
+- 白名单/工程变更（仅扩展）：`repo.test.js` AC-57 增加 related-deck/storage 断言；`helpers/harness.js` 仅 `requireCore` 增 1 项；`meta-coverage` 常量/统计/解析器随新 AC 扩展；新增 3 文件与既有 VM/wiring/theme-copy 增补。
+
+### 失败归因（过程中）
+
+- 新 3 文件首次运行 29 条中 8 条红，**均为测试期待校准**（非实现缺陷）：fake-storage 缺键 `raw()` 返回 `null` 非 `undefined`；`getSettings()` 键为 `difficultyId`；错配停留期（LOCKED）点击返回 `locked`；快照卡片含 `faceUp/matched`；`supportsPairs` 按 design 1..10。实现侧无缺陷。
+- 全量首次 212 条中 2 条红均为 AC-COVERAGE 同步（TH-10 用例改名 `TH-10/M3-05 …`、统计 175→212）；同步后 212/212 绿。
+
+### 首屏体积与约束（Phase 2 实测，实现 commit `0330205`）
+
+- 首屏 = `index.html` + `styles/*.css×4` + 22 个 `<script src>` 全部文件（未压缩）= **201,388 B = 196.67 KiB**；Lead 修订预算 200 KiB（204,800 B）→ **余量 3,412 B（3.3 KiB）**。较 Phase 1 终态 `f38e076`（184,077 B）+17,311 B（related-deck/hint-view/main 模式宿主/styles 增量）。
+- 其他约束：sprite 27,226 B ≤60KB；单 symbol 最大 1,984 B ≤3KB；单文件最大 render.js 499 行、game.js 482、main 294、index 260（均 ≤500）；无 `mm.v1.dino.*`；`CONSTANTS.STORAGE_KEYS` 仍两键。
+- **干净副本验证**：`git archive HEAD | tar -x -C /tmp/mm-clean-p2 && cd /tmp/mm-clean-p2 && node --test tests/` → **212/212、fail 0、exit 0**（无 `docs/`、无 `reviews/`；REG-07 自包含）。
+
+### M8（Phase 3）状态与待办
+
+- **M8 尚未交付/未映射**：`daily.js`/`daily.test.js` 未创建；AC-COVERAGE 中 M8-01..06 仅出现在 [M] 核验表（[M] 19 行已含 M8-05/M8-06），M8 的 [L] 行（M8-01/02/03/04/06）留待 Phase 3 补齐至 [L] 77 行（预计 +daily 等 8–10 条用例 → 终态约 220–222 条、21 文件、helpers 5）。
+- 若砍 M8：AC 标 N/A、删除 daily 测试与 M8 相关用例、`REQUIRED_*`/统计同步回退；README/TEST-REPORT 注明。
+- `[M]` 人工核验：按 `docs/arch/dino-verification.md` V1–V15；本测试侧不替代人工核验（证据 `reviews/dino/`）。
+
+---
+
+## v2.0 Phase 1（归档 · 恐龙翻翻乐 · 主题 + M1 图鉴）· 2026-12-22
 
 | 项目 | 内容 |
 |---|---|

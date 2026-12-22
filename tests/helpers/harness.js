@@ -140,6 +140,7 @@ function requireCore() {
     catalog: require('../../src/core/catalog.js'),
     config: require('../../src/core/config.js'),
     deck: require('../../src/core/deck.js'),
+    relatedDeck: require('../../src/core/related-deck.js'),
     scoring: require('../../src/core/scoring.js'),
     timer: require('../../src/core/timer.js'),
     leaderboard: require('../../src/core/leaderboard.js'),
