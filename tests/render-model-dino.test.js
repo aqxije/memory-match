@@ -1,15 +1,16 @@
 'use strict';
 
 /**
- * 恐龙主题视图模型/文案纯函数：SYM-05/07、TH-02/TH-04、M1-06/09、M1-07/M3-07（resolveModal）
+ * 恐龙主题视图模型/文案纯函数：SYM-05/07、TH-02/TH-04、M1-06/09、M1-07/M3-07（resolveModal）、C1/C2 轮末合并播报/roundHatches 规则
  * 权威：docs/spec/SPEC-dino.md §2.4/§3.1/§4；docs/arch/dino-design.md §3.3
- * 纯函数，无 DOM；Phase 1 覆盖主题+M1；M3/assoc/hint 与 M8 用例在 Phase 2/3 增补。
+ * 纯函数，无 DOM；Phase 1 覆盖主题+M1；Phase 2 增补 M3/assoc/hint（M8 未交付 N/A）；评审修复增补 allCardsMatched/buildRoundEndAnnouncement/shouldClearRoundHatches。
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const RM = require('../src/render-model.js');
 const Catalog = require('../src/core/catalog.js');
+const { createRelatedDeck } = require('../src/core/related-deck.js');
 const { setup, snapshot, unmatchedPairs, playAllPairs } = require('./helpers/harness.js');
 
 const FIXED_ISO = '2026-11-09T12:00:00.000Z';
@@ -505,4 +506,118 @@ test('M3-07 提示覆盖层布局不变量与自动收起 VM：hint 展开/收�
     const v = RM.buildViewModel(snap, { viewport: { w: 360, h: 640 }, hintExpanded: true });
     assert.equal(v.hint.expanded, false, 'assoc ' + state + ' 时 hint 必须收起');
   }
+});
+
+
+// ---------------------------------------------------------------------------
+// Phase 1 评审修复（C1/C2）：轮末合并播报、全配检测、roundHatches 清空规则
+// ---------------------------------------------------------------------------
+
+test('M1-09 allCardsMatched：[]→false；未全配→false；全配→true；null/缺 matched/非数组/非布尔 false 值防御→false；单张全配→true', function () {
+  const fn = RM.allCardsMatched;
+  assert.equal(typeof fn, 'function', 'RenderModel 必须导出 allCardsMatched');
+  assert.equal(fn([]), false, '[] → false（空局不算全配）');
+  assert.equal(fn([{ matched: false }, { matched: false }]), false);
+  assert.equal(fn([{ matched: true }, { matched: false }]), false, '未全配 → false');
+  assert.equal(fn([{ matched: false }, { matched: true }]), false, '未全配（首张未配）→ false');
+  assert.equal(fn([{ matched: true }, { matched: true }]), true, '全配 → true');
+  assert.equal(fn([{ matched: true }, { matched: true }, { matched: true }, { matched: true }]), true);
+  assert.equal(fn([{ matched: true }]), true, '单张全配 → true');
+  // false 值/非数组/缺字段防御
+  const defensive = [
+    null, undefined, 'cards', 42, true, {}, { length: 2, 0: { matched: true }, 1: { matched: true } },
+    [null], [undefined], [false], [0], [''],
+    [{ matched: true }, null], [{ matched: true }, undefined], [{ matched: true }, false],
+    [{ matched: true }, {}], [{ matched: true }, { matched: 0 }], [{ matched: true }, { matched: '' }], [{ matched: true }, { matched: null }],
+  ];
+  for (const cards of defensive) {
+    assert.equal(fn(cards), false, '防御 ' + JSON.stringify(cards) + ' → false');
+  }
+  // 真实快照：开局/进行中未全配 → false；经典/关联全配结算 → true
+  const classic = setup();
+  classic.game.start();
+  assert.equal(fn(snapshot(classic.game).cards), false, '开局未配 → false');
+  playAllPairs(classic.game, classic.timer);
+  assert.equal(snapshot(classic.game).state, 'result');
+  assert.equal(fn(snapshot(classic.game).cards), true, '经典全配结算 → true');
+
+  const assoc = setup({ gameOptions: { mode: 'assoc', deckFactory: createRelatedDeck } });
+  assoc.game.start();
+  assert.equal(fn(snapshot(assoc.game).cards), false);
+  playAllPairs(assoc.game, assoc.timer);
+  assert.equal(fn(snapshot(assoc.game).cards), true, '关联模式全配结算 → true');
+});
+
+test('M1-09/TH-04 buildRoundEndAnnouncement：matchText 非空→「match；win」；空串/null/undefined→win；最终对合并为单条播报且不截断（C1）', function () {
+  const fn = RM.buildRoundEndAnnouncement;
+  assert.equal(typeof fn, 'function', 'RenderModel 必须导出 buildRoundEndAnnouncement');
+  const win = '本局完成，3 星，1300 分';
+  const match = '配对成功，霸王龙和肉排是一对，加 100 分，连击 6，发现新恐龙：霸王龙！';
+  assert.equal(fn(match, win), match + '；' + win, '非空 match → match；win');
+  assert.equal(fn('配对成功，加 100 分', '本局完成，1 星，900 分'), '配对成功，加 100 分；本局完成，1 星，900 分');
+  assert.equal(fn('', win), win, '空串 → 仅 win');
+  assert.equal(fn(null, win), win, 'null → 仅 win');
+  assert.equal(fn(undefined, win), win, 'undefined → 仅 win');
+  assert.equal(fn('', '新纪录！本局完成，3 星，1500 分'), '新纪录！本局完成，3 星，1500 分', 'win 原样保留（含新纪录前缀）');
+  assert.equal(fn(null, null), '', '双空 → 空串');
+  assert.equal(fn('', undefined), '', 'match 空 + win undefined → 空串');
+
+  // C1：最终对 = 一次合并播报（match；win），match 不截断（连击/首次发现保留）
+  const merged = fn(match, win);
+  assert.equal(merged.includes('是一对'), true, '最终对配对播报保留');
+  assert.equal(merged.includes('连击 6'), true, '连击后缀不截断');
+  assert.equal(merged.includes('发现新恐龙：霸王龙！'), true, '首次发现合并不截断');
+  assert.equal(merged.includes('本局完成'), true, '结算播报保留');
+  assert.equal(merged.indexOf('是一对') < merged.indexOf('；'), true, 'match 在前');
+  assert.equal(merged.indexOf('；') < merged.indexOf('本局完成'), true, 'win 在后');
+  assert.equal(merged.split('；').length, 2, '合并为「match；win」两段单条');
+});
+
+test('M1-05/REG-01 shouldClearRoundHatches：restart→true；state→menu→true；state→playing from menu/undefined→true；from paused→false；state→paused→false；result/leaderboard/其他事件→false；暂停/继续不清 roundHatches（C2）', function () {
+  const fn = RM.shouldClearRoundHatches;
+  assert.equal(typeof fn, 'function', 'RenderModel 必须导出 shouldClearRoundHatches');
+  // 清空
+  assert.equal(fn('restart'), true, 'restart → true（重开清空）');
+  assert.equal(fn('restart', {}), true);
+  assert.equal(fn('state', { from: 'playing', to: 'menu' }), true, 'state→menu → true');
+  assert.equal(fn('state', { from: 'result', to: 'menu' }), true);
+  assert.equal(fn('state', { from: 'leaderboard', to: 'menu' }), true);
+  assert.equal(fn('state', { from: 'menu', to: 'playing' }), true, 'state→playing from menu → true（新局）');
+  assert.equal(fn('state', { to: 'playing' }), true, 'state→playing from undefined → true');
+  assert.equal(fn('state', { from: 'result', to: 'playing' }), true, '从非 paused 进入 playing → true');
+  // 保留（C2）
+  assert.equal(fn('state', { from: 'paused', to: 'playing' }), false, 'state→playing from paused → false（继续不清）');
+  assert.equal(fn('state', { from: 'playing', to: 'paused' }), false, 'state→paused → false（暂停不清）');
+  assert.equal(fn('state', { from: 'playing', to: 'result' }), false, 'state→result → false（结算保留新发现）');
+  assert.equal(fn('state', { from: 'result', to: 'leaderboard' }), false);
+  assert.equal(fn('state', { from: 'leaderboard', to: 'result' }), false);
+  assert.equal(fn('state', undefined), false, 'state 无 payload → false');
+  assert.equal(fn('state', null), false);
+  assert.equal(fn('state', {}), false);
+  // 其他事件一律 false
+  for (const ev of ['flip', 'match', 'mismatch', 'tick', 'won', 'pause', 'resume', 'visibility', 'confirm', '', null, undefined, 'RESTART']) {
+    assert.equal(fn(ev, { from: 'playing', to: 'menu' }), false, '非 restart/state 事件 → false: ' + String(ev));
+  }
+  // C2 生命周期模拟（main 的 roundHatches 规则）：暂停/继续/结算保留；新局/回菜单/重开清空
+  const events = [
+    ['state', { from: 'menu', to: 'playing' }],
+    ['match', { cardIds: [0, 1] }],
+    ['state', { from: 'playing', to: 'paused' }],
+    ['state', { from: 'paused', to: 'playing' }],
+    ['state', { from: 'playing', to: 'result' }],
+    ['state', { from: 'result', to: 'menu' }],
+    ['state', { from: 'menu', to: 'playing' }],
+    ['restart', {}],
+  ];
+  let round = ['上一局物种'];
+  const lengths = [];
+  for (const pair of events) {
+    const name = pair[0];
+    const payload = pair[1];
+    if (fn(name, payload)) round = [];
+    if (name === 'match') round.push('本局新发现');
+    lengths.push(round.length);
+  }
+  assert.deepEqual(lengths, [0, 1, 1, 1, 1, 0, 0, 0],
+    'roundHatches：新局清空→match 入列→暂停保留→继续保留→结算保留→回菜单清空→新局清空→重开清空');
 });

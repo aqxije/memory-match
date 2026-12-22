@@ -10,7 +10,7 @@
 
 | 项目 | 值 |
 |---|---|
-| 用例数 | 211（旧 122 + Phase 1 新增 49 + meta 增补 4 + Phase 2 新增 35 + M8 N/A 护栏 1；M8 未交付 → 无 daily 用例） |
+| 用例数 | 214（旧 122 + Phase 1 新增 49 + meta 增补 4 + Phase 2 新增 35 + M8 N/A 护栏 1 + Phase 1 评审修复 C1/C2 纯函数 3；M8 未交付 → 无 daily 用例） |
 | 测试文件 | 20 个用例文件 + 5 个 helpers（M8 未交付 → 无 daily.test.js） |
 | [L] AC | 72（旧 39 + Phase 1 新增 23 + Phase 2 新增 10；= 最终 77 − M8 未交付 N/A 5） |
 | [M] AC | 17（10 [M] + 7 [L+M]；= 19 − M8-05/M8-06 N/A 2） |
@@ -84,7 +84,7 @@
 | M1-02 | 环境/关联面归属物种（6 环境+4 新增）；speciesIdsForCards 去重；环境元素不入库 | tests/catalog.test.js、tests/dex.test.js | 「M1-02/M3-08 speciesIdsForCards…」「M1-02/M3-08 环境/关联面归属…」 |
 | M1-03 | 持久化 schema；损坏/版本/字段错/未知 id 清洗；写失败内存降级；get() 副本 | tests/dex.test.js | 「M1-03 持久化与 schema…」「M1-03 损坏 JSON/非对象…」「M1-03 单条非法…」「M1-03 写抛异常…」「M1-03 get() 返回副本…」 |
 | M1-04 | clear 仅清 mm.v1.dex；经典/设置/assoc/daily 逐字节不变；removeItem 抛不抛；可重收 | tests/dex.test.js | 「M1-04/REG-03 clear…」「M1-04 clear 异常与重收…」 |
-| M1-05 | storage 缺失/抛异常→内存收集不抛；不写任何排行榜/设置键；不改变计分/榜 | tests/dex.test.js | 「M1-05 存储缺失/降级与隔离…」 |
+| M1-05 | storage 缺失/抛异常→内存收集不抛；不写任何排行榜/设置键；不改变计分/榜；roundHatches 仅 restart/新局/回菜单清空（暂停/继续保留） | tests/dex.test.js、tests/render-model-dino.test.js | 「M1-05 存储缺失/降级与隔离…」「M1-05/REG-01 shouldClearRoundHatches…」 |
 | M1-06 | buildDexViewModel 严格 6 字段/18 槽/未发现不泄露/已发现 partner；18 全齐数据面 | tests/render-model-dino.test.js、tests/dex.test.js | 「M1-06 buildDexViewModel 初始…」「M1-06 buildDexViewModel 已发现/全齐…」「M1-06 buildDexViewModel 边界…」「M1-06 18 槽/全齐…」 |
 | REG-02 | 既有 122 白名单/行为断言零放宽：基线用例数不减少、既有「配对失败」用例名保留、白名单登记 | tests/meta-coverage.test.js | 「REG-02 行为断言基线保护：…」 |
 | REG-05 | 安全/工程：全仓扫描（repo 自动覆盖新文件）；新 core 可 require；脚本序/boot/键约束 | tests/wiring.test.js | 「TH-10/REG-05 依赖与键…」 |
@@ -98,7 +98,7 @@
 | M3-05 | 模式宿主/恒等：默认 classic；assoc 快照 mode；重开/返回/结算保持；脚本序/boot/入口/D4 静态；无定时器泄漏（M8 未交付：无 daily mode 断言） | tests/game-seams.test.js、tests/wiring.test.js | 「M3-05 mode 只读…」「M3-05 assoc 模式生命周期…」「TH-10/M3-05 脚本序=期望序…」「TH-10/M3-05 boot 清单一致…」「M3-05/M3-07 关联入口/D4/模式宿主静态…」 |
 | M3-06 | 关联 aria/HUD/relationHint；提示 VM（10 对/默认收起/仅 playing 展开）；关联播报（是一对+连击+首次发现合并）；错配 3 条；关联榜/清空/提示播报文案 | tests/render-model-dino.test.js | 「M3-06 关联 aria/HUD…」「M3-06 配对提示 VM…」「M3-06 关联播报…」「M3-06/TH-04 关联榜/清空/提示播报文案…」 |
 | M3-08 | 关联对/环境对→图鉴：speciesIdsForCards 两面去重同物种；D3 10 对 collect 各 +1；环境/关联元素不入库 | tests/game-seams.test.js、tests/catalog.test.js、tests/dex.test.js | 「M3-08 关联对→图鉴…」「M1-02/M3-08 speciesIdsForCards…」「M1-02/M3-08 环境/关联面归属…」 |
-| REG-01 | 经典恒等：默认 deckFactory=Deck.createDeck；默认/显式 classic cards/事件/快照一致；快照仅新增 mode；固定 seed 经典牌组基线不变 | tests/game-seams.test.js、tests/related-deck.test.js | 「REG-01 默认 deckFactory 恒等…」「REG-01 默认 vs 显式 classic…」「REG-01 快照仅新增 mode…」「REG-01/M3-01 经典牌组回归…」 |
+| REG-01 | 经典恒等：默认 deckFactory=Deck.createDeck；默认/显式 classic cards/事件/快照一致；快照仅新增 mode；固定 seed 经典牌组基线不变；暂停/继续不清 roundHatches | tests/game-seams.test.js、tests/related-deck.test.js、tests/render-model-dino.test.js | 「REG-01 默认 deckFactory 恒等…」「REG-01 默认 vs 显式 classic…」「REG-01 快照仅新增 mode…」「REG-01/M3-01 经典牌组回归…」「M1-05/REG-01 shouldClearRoundHatches…」 |
 | REG-03 | 旧档兼容：预置 v1 经典键 → 读取原样、读不改旧键、无迁移/无新键；assoc 不污染经典 | tests/game-seams.test.js、tests/dex.test.js | 「REG-03 旧档兼容 + REG-04 降级…」「M1-04/REG-03 clear…」 |
 | REG-04 | 降级：storage 抛异常（get/set/remove）→ 经典/assoc 创建、开局、结算、榜均不抛；写失败内存态；损坏键不拖垮经典 | tests/game-seams.test.js、tests/storage-redirect.test.js | 「REG-03 旧档兼容 + REG-04 降级…」「M3-04/REG-04 assoc 榜语义…」 |
 
@@ -118,7 +118,7 @@
 | SYM-06 | 18 条事实/食性/年代准确适龄、无电影桥段；艺术化非科学复原标注；审校记录 | V14 | catalog 事实红线 [L] + 人工审校 |
 | M1-07 | 图鉴 overlay：菜单/结算入口；dialog；背景 inert；Tab 环；Esc 优先级 confirm>dex>hint>FSM；焦点回触发；360px 可滚；进入 playing 强制关闭 | V3、V6、V7、V8 | resolveModal [L] |
 | M1-08 | 清空图鉴 UI 流：confirm 叠 dex（z 50>45）、取消安全、确认后保持打开重渲染为空、仅清 dex、焦点回清空按钮 | V3、V6 | clear 隔离 [L] |
-| M1-09 | 孵化反馈/本局新发现/播报合并（首次发现并入配对、不二次；最终对不截断）；静音/减少动效可理解 | V3、V8 | buildHatchSummary/buildMatchAnnouncement [L] |
+| M1-09 | 孵化反馈/本局新发现/播报合并（首次发现并入配对、不二次；最终对不截断，match；win 单条合并）；静音/减少动效可理解 | V3、V8 | buildHatchSummary/buildMatchAnnouncement [L]；**新增 [L] 证据（Phase 1 评审 C1）**：render-model-dino.test.js「M1-09 allCardsMatched…」「M1-09/TH-04 buildRoundEndAnnouncement…」 |
 | M3-05 | 默认 classic 恒等；切模式重建实例+棋盘；重开/再来保持 assoc；返回菜单 activeMode 保持 assoc；D4 aria-disabled+说明+no-op+播报、切回恢复 | V4、V12 | game-seams/storage-redirect（Phase 2 [L]） |
 | M3-07 | 入口/规则行+配对提示按钮（aria-expanded/controls）；覆盖层绝对定位不挤压（360×640 D3/320×568 ≥44px）；自动收起静默；Esc confirm>dex>hint>FSM；非模态；长名称/错配提示/关联榜 | V4、V6、V8 | hint VM/静态/布局不变量（Phase 2 [L]） |
 | REG-07 | 浏览器人工核验（清单+截图）：经典/主题/视口/SVG/图鉴/孵化/M3/模式切换/老存档/M8/性能/控制台 | V1、V2、V3、V4、V5、V6、V7、V8、V9、V10、V11、V12、V13、V14、V15 | 全量 [L] 证据 + reviews/dino/VERIFY-REPORT.md |
