@@ -1,61 +1,62 @@
 # 自动化测试运行报告（TEST-REPORT）
 
-## v2.0 Phase 2（M3 关联配对 + 独立榜 + 提示覆盖层 + 模式宿主）· 2026-12-22
+## v2.0 Phase 2（M3 关联配对 + 独立榜 + 提示覆盖层 + 模式宿主；M8 每日挑战 N/A）· 2026-12-22
 
 | 项目 | 内容 |
 |---|---|
 | 任务 | T10 测试实现 · Phase 2（test-engineer） |
-| 分支/基线 | `feat/dino-theme`；实现 commit `0330205`（父 `1afb7e7`/`8961a7c`）；测试提交见 `git log`（`test(dino): Phase 2 tests ...`） |
+| 分支/基线 | `feat/dino-theme`；实现 `0330205` + M8 清理 `54e79ed`；测试提交见 `git log`（`test(dino): mark M8 daily N/A ...`） |
 | 环境 | Node.js v26.13.0；仓库根 `/home/l/文档/deepseek-harness/default-workspace` |
 | 命令 | `node --test tests/` |
-| 结果 | **tests 212 / pass 212 / fail 0 / cancelled 0 / skipped 0 / todo 0**，退出码 **0**；干净副本（无 `docs/`、无 `reviews/`）同 **212/212、exit 0** |
-| 首屏 | **201,388 B = 196.67 KiB** ≤ 200 KiB（余量 3,412 B）；sprite 27,226 B ≤60KB；render.js 499 行 ≤500 |
+| 结果 | **tests 211 / pass 211 / fail 0 / cancelled 0 / skipped 0 / todo 0**，退出码 **0**；干净副本（无 `docs/`、无 `reviews/`）同 **211/211、exit 0** |
+| 首屏 | **200,366 B = 195.67 KiB** ≤ 200 KiB（余量 4,434 B）；sprite 27,226 B ≤60KB；render.js 499 行 ≤500 |
 | 约束 | 无 DOM、无真实 sleep、无网络；假时钟/固定种子/fake storage；零第三方依赖 |
 
 ### 运行证据
 
 ```text
 $ node --test tests/
-ℹ tests 212
-ℹ pass 212
+ℹ tests 211
+ℹ pass 211
 ℹ fail 0
 $ echo $?
 0
 ```
 
-- Phase 2 实现提交：`0330205 feat(dino): Phase 2 M3 related pairs + assoc leaderboard + hint overlay + mode host`（仅 `index.html`/`src/**`/`styles/**`，**不含 tests/**）；`1afb7e7` 为 360×640/320×568 菜单/布局小修。
-- 逐文件用例数（合计 212）：cards 8、catalog 13、config 8、dex 14、events 11、**game-seams 13**、leaderboard 14、meta-coverage 10、**related-deck 8**、render-model 21、render-model-dino 15、repo 7、scoring 7、settings 8、stars 6、state-machine 17、**storage-redirect 8**、theme-copy 6、timer 9、wiring 9。
-- 测试文件 20 + helpers 5；AC-COVERAGE 顶部统计 `用例数 212 / 20 个用例文件 + 5 个 helpers / [L] AC 72 / [M] AC 19`，与 meta 校验一致。
+- 实现提交：`0330205 feat(dino): Phase 2 M3 related pairs + assoc leaderboard + hint overlay + mode host`（仅 `index.html`/`src/**`/`styles/**`，不含 tests/）→ M8 清理 `54e79ed chore(dino): drop M8-only code`（仅 `src/core/game.js`+`src/render-model.js`：移除 createRng/initialDifficulty/daily 分支/buildDailySummary；首屏 −1,022 B）。
+- 逐文件用例数（合计 211）：cards 8、catalog 13、config 8、dex 14、events 11、**game-seams 11**、leaderboard 14、meta-coverage 11、**related-deck 8**、render-model 21、render-model-dino 15、repo 7、scoring 7、settings 8、stars 6、state-machine 17、**storage-redirect 8**、theme-copy 6、timer 9、wiring 9。
+- 测试文件 20 + helpers 5；AC-COVERAGE 顶部统计 `用例数 211 / 20 个用例文件 + 5 个 helpers / [L] AC 72 / [M] AC 17`，与 meta 校验一致。
 
-### 新增测试（Phase 2：37 条）
+### 新增测试（Phase 2：35 条 + M8 N/A 护栏 1 条 = 36）
 
-- 新 3 文件 29 条：`related-deck.test.js` 8（D1–D3 12/16/20 张、同 pair 异面同物种、20 面唯一、可复现、不改 RELATION_PAIRS、supportsPairs 1..10/18/非法、pairs>10 与非正整数 RangeError、rng 非函数 TypeError、自定义 relationPairs、经典牌组基线）、`storage-redirect.test.js` 8（storage UMD/Node 降级、精确映射、null 会话内存、isDegraded、assoc 榜隔离/清空/损坏/写失败、daily 映射 null、键约束）、`game-seams.test.js` 13（默认 deckFactory 恒等/ctx={pairs,rng}、默认 vs 显式 classic 事件/快照一致、快照仅新增 mode、assoc 判定/错配 800ms/暂停/切后台/重开/结算、模式生命周期、经游戏实例 assoc 榜隔离、旧档+降级、core 不写 dex、createRng 每轮重置、initialDifficulty 不写 settings、关联对→图鉴）。
+- 新 3 文件 27 条：`related-deck.test.js` 8（D1–D3 12/16/20 张、同 pair 异面同物种、20 面唯一、可复现、不改 RELATION_PAIRS、supportsPairs 1..10/18/非法、pairs>10 与非正整数 RangeError、rng 非函数 TypeError、自定义 relationPairs、经典牌组基线）、`storage-redirect.test.js` 8（storage UMD/Node 降级、精确映射、null 会话内存、isDegraded、assoc 榜隔离/清空/损坏/写失败、null 映射榜、键约束）、`game-seams.test.js` 11（默认 deckFactory 恒等/ctx={pairs,rng}、默认 vs 显式 classic 事件/快照一致、快照仅新增 mode、assoc 判定/错配 800ms/暂停/切后台/重开/结算、模式生命周期、经游戏实例 assoc 榜隔离、旧档+降级、core 不写 dex、关联对→图鉴）。
 - 既有增补 8 条：`render-model-dino` +5（关联 aria/HUD/relationHint、提示 VM 10 对/默认收起/仅 playing 展开、关联播报+连击+首次发现合并+错配 3 条、关联榜/清空/提示播报文案、提示覆盖层布局不变量+自动收起）、`wiring` +2（提示静态结构/CSS 绝对定位/非模态/10 对文本=VM、D4 入口与模式宿主/Esc hint 路由静态）、`theme-copy` +1（关联/提示/D4 文案 + 无 M4 限时文案）。
-- 既有文件更新：`repo` AC-57 扩 related-deck + storage UMD 断言；`helpers/harness.js` `requireCore` 增 relatedDeck；`meta-coverage` 常量/统计/映射同步（仍 10 条）；`AC-COVERAGE` 增 Phase 2 10 行（M3-01/02/03/04/05/06/08、REG-01/03/04）。
+- **M8 N/A 护栏 1 条**（meta-coverage 10→11）：`AC-58/REG-06 M8 未交付（N/A）护栏…`——M8-01..06 标 N/A 且不在 [L] 主表/[M] 表；无 `src/core/daily.js`、无 `tests/daily.test.js`；index/src 去注释后无「今日挑战/今日最佳/mm.v1.daily/daily 标识/createRng/initialDifficulty」、无 daily 脚本；AC-COVERAGE 含 §4 N/A 说明。
+- 既有文件更新：`repo` AC-57 扩 related-deck + storage UMD；`helpers/harness.js` `requireCore` 增 relatedDeck；`meta-coverage` 常量/统计（REQUIRED_L_ACS 72、REQUIRED_M_ACS 17、DUAL_ACS 7、EXPECTED_FILES 20、M8_ACS N/A 护栏）；`AC-COVERAGE` 增 Phase 2 10 行、删 M8-05/06 [M] 行、新增 §4 M8 N/A 表。
+- **M8 删除/改写明细**：删 `game-seams` M8-02 createRng、M8-02 initialDifficulty 两用例与 M3-05 的 daily 段（13→11）；删 `render-model-dino` M3-06 中 `buildStartAnnouncement('daily')` 断言（15 条不变）；`storage-redirect` 的 null 映射用例按通用 shim 契约保留并改标 M3-04（去掉 M8-04/daily 键引用，仍 8 条；`M3-04/REG-04 assoc 榜语义`）；`dex.test` 的 `mm.v1.daily` 无关键隔离断言保留（不依赖 M8 代码）。
 
 ### 白名单与行为断言（零放宽）
 
 - **Phase 2 未修改任何既有行为断言**：`cards/config/render-model/state-machine/events/scoring/stars/leaderboard/settings/timer` 相对 Phase 1 零 diff；`REG-02` 基线保护（17/11/7/6/14/8/9 与既有「配对失败」用例名）仍绿。
-- 白名单/工程变更（仅扩展）：`repo.test.js` AC-57 增加 related-deck/storage 断言；`helpers/harness.js` 仅 `requireCore` 增 1 项；`meta-coverage` 常量/统计/解析器随新 AC 扩展；新增 3 文件与既有 VM/wiring/theme-copy 增补。
+- 白名单/工程变更（仅扩展）：`repo.test.js` AC-57 增加 related-deck/storage 断言；`helpers/harness.js` 仅 `requireCore` 增 1 项；`meta-coverage` 常量/统计/解析器随新 AC 与 M8 N/A 扩展；新增 3 文件与既有 VM/wiring/theme-copy 增补。
 
 ### 失败归因（过程中）
 
 - 新 3 文件首次运行 29 条中 8 条红，**均为测试期待校准**（非实现缺陷）：fake-storage 缺键 `raw()` 返回 `null` 非 `undefined`；`getSettings()` 键为 `difficultyId`；错配停留期（LOCKED）点击返回 `locked`；快照卡片含 `faceUp/matched`；`supportsPairs` 按 design 1..10。实现侧无缺陷。
-- 全量首次 212 条中 2 条红均为 AC-COVERAGE 同步（TH-10 用例改名 `TH-10/M3-05 …`、统计 175→212）；同步后 212/212 绿。
+- 接入实现后 212 条中 2 条红均为 AC-COVERAGE 同步（TH-10 用例改名 `TH-10/M3-05 …`、统计 175→212）；同步后绿。
+- M8 清理 `54e79ed` 后 4 条红**全为 M8 专属断言**（game-seams M3-05 daily 段、M8-02×2、render-model daily 播报）；按 Lead N/A 决策删改（见上），非实现缺陷；改后 **211/211 绿**。
 
-### 首屏体积与约束（Phase 2 实测，实现 commit `0330205`）
+### 首屏体积与约束（Phase 2 终态，实现 `54e79ed`）
 
-- 首屏 = `index.html` + `styles/*.css×4` + 22 个 `<script src>` 全部文件（未压缩）= **201,388 B = 196.67 KiB**；Lead 修订预算 200 KiB（204,800 B）→ **余量 3,412 B（3.3 KiB）**。较 Phase 1 终态 `f38e076`（184,077 B）+17,311 B（related-deck/hint-view/main 模式宿主/styles 增量）。
-- 其他约束：sprite 27,226 B ≤60KB；单 symbol 最大 1,984 B ≤3KB；单文件最大 render.js 499 行、game.js 482、main 294、index 260（均 ≤500）；无 `mm.v1.dino.*`；`CONSTANTS.STORAGE_KEYS` 仍两键。
-- **干净副本验证**：`git archive HEAD | tar -x -C /tmp/mm-clean-p2 && cd /tmp/mm-clean-p2 && node --test tests/` → **212/212、fail 0、exit 0**（无 `docs/`、无 `reviews/`；REG-07 自包含）。
+- 首屏 = `index.html`（41,433 B）+ `styles/*.css×4`（24,883 B）+ 22 个 `<script src>`（134,050 B）未压缩 = **200,366 B = 195.67 KiB**；Lead 修订预算 200 KiB（204,800 B）→ **余量 4,434 B（4.3 KiB）**。较 `0330205`（201,388 B）−1,022 B（M8 清理）；较 Phase 1 终态 `f38e076`（184,077 B）+16,289 B。
+- 其他约束：sprite 27,226 B ≤60KB；单 symbol 最大 1,984 B ≤3KB；单文件最大 render.js 499、game.js 479、main 294、index 260（均 ≤500）；无 `mm.v1.dino.*`；`CONSTANTS.STORAGE_KEYS` 仍两键。
+- **干净副本验证**：`git archive HEAD | tar -x -C /tmp/mm-clean-p2-final && cd /tmp/mm-clean-p2-final && node --test tests/` → **211/211、fail 0、exit 0**（无 `docs/`、无 `reviews/`；REG-07 自包含；M8 N/A 护栏绿）。
 
-### M8（Phase 3）状态与待办
+### M8 每日挑战未交付（N/A，终态）
 
-- **M8 尚未交付/未映射**：`daily.js`/`daily.test.js` 未创建；AC-COVERAGE 中 M8-01..06 仅出现在 [M] 核验表（[M] 19 行已含 M8-05/M8-06），M8 的 [L] 行（M8-01/02/03/04/06）留待 Phase 3 补齐至 [L] 77 行（预计 +daily 等 8–10 条用例 → 终态约 220–222 条、21 文件、helpers 5）。
-- 若砍 M8：AC 标 N/A、删除 daily 测试与 M8 相关用例、`REQUIRED_*`/统计同步回退；README/TEST-REPORT 注明。
-- `[M]` 人工核验：按 `docs/arch/dino-verification.md` V1–V15；本测试侧不替代人工核验（证据 `reviews/dino/`）。
-
----
+- **Lead 决策 2026-12-22：M8 可选尾项本版不交付**。现状：无 `src/core/daily.js`、无 `tests/daily.test.js`；index/src 无「今日挑战/今日最佳/daily」入口/文案/`mm.v1.daily` 读写；无 daily 脚本；`game.js` 无 createRng/initialDifficulty/daily 分支，`render-model.js` 无 daily 分支/buildDailySummary（清理 commit `54e79ed`）。
+- AC-COVERAGE：M8-01..06 标 **N/A**（§4 N/A 表），不纳入 `REQUIRED_L_ACS`/`M_ONLY_ACS`/`DUAL_ACS`/`EXPECTED_FILES`/统计；终态 **[L] 72（= 77 − 5）、[M] 17（= 19 − 2）、用例 211、20 用例文件 + 5 helpers**；已交付新 AC 43 条（49 − 6）。`dex.test.js` 的 `mm.v1.daily` 无关键隔离断言保留（不依赖 M8 代码）；storage 的 null 映射作为通用 shim 契约由 M3-04 测试保留（不涉 daily 键/入口）。
+- 若未来恢复 M8：需新增 `daily.js`/`daily.test.js` + M8 [L] 5 行 + [M] 2 行（M8-05/06）+ VM/文案/wiring 用例，并同步删除 N/A 护栏断言与统计；README 已注明（Lead）。
 
 ## v2.0 Phase 1（归档 · 恐龙翻翻乐 · 主题 + M1 图鉴）· 2026-12-22
 

@@ -417,7 +417,7 @@ test('M3-06 配对提示 VM：buildHintViewModel({expanded}) 默认/展开；10 
   assert.deepEqual(classic.hint, { expanded: false, rule: '', pairs: [] }, 'classic hint 恒空');
 });
 
-test('M3-06 关联播报：buildMatchAnnouncement assoc（…是一对，加 X 分；连击/首次发现后缀合并）；buildMismatchAnnouncement assoc；getMismatchHints/buildMismatchHint assoc 3 条；buildStartAnnouncement；buildWinAnnouncement', function () {
+test('M3-06 关联播报：buildMatchAnnouncement assoc（…是一对，加 X 分；连击/首次发现后缀合并）；buildMismatchAnnouncement assoc；getMismatchHints/buildMismatchHint assoc 3 条；buildStartAnnouncement(assoc/classic)；buildWinAnnouncement', function () {
   const base = RM.buildMatchAnnouncement({ mode: 'assoc', speciesName: '霸王龙', relationName: '肉排', scoreDelta: 100, combo: 1, newlyUnlocked: [] });
   assert.ok(base.includes('配对成功，霸王龙和肉排是一对，加 100 分'), '关联配对播报: ' + base);
   assert.equal(base.includes('连击'), false, 'combo=1 无连击后缀');
@@ -444,9 +444,8 @@ test('M3-06 关联播报：buildMatchAnnouncement assoc（…是一对，加 X �
   // 经典提示不受影响（3 条保持）
   assert.deepEqual(RM.getMismatchHints('classic'), ['再试一次～', '差一点点！', '没关系，记住它们']);
 
-  // 开始播报
+  // 开始播报（M8 未交付：无 daily 播报）
   assert.equal(RM.buildStartAnnouncement('assoc'), '关联配对开始，恐龙和它的宝贝是一对');
-  assert.equal(RM.buildStartAnnouncement('daily'), '今日挑战开始，翻开两张一样的恐龙吧');
   assert.equal(RM.buildStartAnnouncement('classic'), '', '经典开始播报保持原状（无额外播报）');
 
   // 结算播报（assoc 与经典同格式；新纪录前缀保留）

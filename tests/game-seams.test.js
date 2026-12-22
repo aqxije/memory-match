@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * 引擎接缝/关联模式/独立榜/旧档/降级：REG-01/03/04、M1-05、M3-03/04/05/08、M8-02（createRng/initialDifficulty）
+ * 引擎接缝/关联模式/独立榜/旧档/降级：REG-01/03/04、M1-05、M3-03/04/05/08（M8 未交付 → 无 createRng/initialDifficulty/daily 用例）
  * 权威：docs/spec/SPEC-dino.md §3.2/§3.3/§3.5、§4；docs/arch/dino-design.md §1 接缝表、§3.2、§3.5
  * 纯逻辑（Node 无 DOM）；fake timer/storage；固定种子；不 mock 内部函数。
  */
@@ -14,7 +14,7 @@ const { createSeededRng } = require('../src/core/rng.js');
 const { computeStars } = require('../src/core/scoring.js');
 const { createDex } = require('../src/core/dex.js');
 const Catalog = require('../src/core/catalog.js');
-const { createStorage, createKeyRedirectStorage } = require('../src/storage.js');
+const { createKeyRedirectStorage } = require('../src/storage.js');
 const { createFakeStorage } = require('./helpers/fake-storage.js');
 const { setup, snapshot, unmatchedPairs, findMismatch, playAllPairs } = require('./helpers/harness.js');
 const { createRecorder } = require('./helpers/recorder.js');
@@ -153,7 +153,7 @@ test('REG-01 快照仅新增 mode：默认 classic；重开/暂停/继续/切后
   assert.equal(snapshot(game).mode, 'classic');
 });
 
-test('M3-05 mode 只读：缺省 classic；assoc/daily 传入即快照 mode；重开/暂停/切后台/结算保持', function () {
+test('M3-05 mode 只读：缺省 classic；assoc 传入即快照 mode；重开/暂停/切后台/结算保持', function () {
   assert.equal(snapshot(setup().game).mode, 'classic');
 
   const assoc = assocSetup();
@@ -169,16 +169,6 @@ test('M3-05 mode 只读：缺省 classic；assoc/daily 传入即快照 mode；�
   assert.equal(snapshot(assoc.game).state, 'result');
   assert.equal(snapshot(assoc.game).mode, 'assoc');
 
-  const daily = setup({ gameOptions: { mode: 'daily', initialDifficulty: 'normal' } });
-  assert.equal(snapshot(daily.game).mode, 'daily');
-  daily.game.start();
-  assert.equal(snapshot(daily.game).mode, 'daily');
-  assert.equal(snapshot(daily.game).cards.length, 16, 'daily 固定 normal → 16 张');
-  daily.game.restart();
-  assert.equal(snapshot(daily.game).mode, 'daily');
-  assert.equal(snapshot(daily.game).difficultyId, 'normal');
-  assert.equal(Object.isFrozen(snapshot(daily.game)), true);
-  assert.equal(snapshot(daily.game).mode, 'daily', '冻结快照的 mode 只读');
 });
 
 test('M3-03 assoc 判定：同 pair 异面配对成功（+100/combo=1/moves=1）；错配 800ms 翻回/combo 归零/不扣分；锁定/已配对同经典', function () {
@@ -448,60 +438,6 @@ test('M1-05 core 不写 dex：classic/assoc 整局 fake-storage 仅出现对应�
   assert.equal(baseA.raw(CLASSIC), null, 'assoc 整局不得写经典键');
   assert.equal(baseA.raw(DEX), null, 'core 不得写 mm.v1.dex');
   assert.equal(baseA.raw(DAILY), null);
-});
-
-test('M8-02 createRng 每轮重置：传 createRng(seed) 每轮重置（开始/重开同牌序）；不传时沿用注入 rng 流（经典恒等，重开不同牌序）', function () {
-  // 每日式：createRng(seed) 每轮重置 → 重开同牌序；首轮与同 seed 经典首轮一致
-  const daily = setup({ gameOptions: { seed: 777, createRng: createSeededRng } });
-  daily.game.start();
-  const first = snapshot(daily.game).cards.map(function (c) { return c.symbolId; });
-  daily.game.restart();
-  const second = snapshot(daily.game).cards.map(function (c) { return c.symbolId; });
-  assert.deepEqual(second, first, 'createRng 每轮重置：重开/再来牌序完全一致');
-  daily.game.restart();
-  assert.deepEqual(snapshot(daily.game).cards.map(function (c) { return c.symbolId; }), first);
-  // 同理对 D2（normal）
-  daily.game.selectDifficulty('normal');
-  daily.game.start();
-  const n1 = snapshot(daily.game).cards.map(function (c) { return c.symbolId; });
-  daily.game.restart();
-  assert.deepEqual(snapshot(daily.game).cards.map(function (c) { return c.symbolId; }), n1, 'normal 下重开同牌序');
-
-  // 经典：不传 createRng → 沿用注入 rng 流，重开牌序推进（与 v1 行为一致）
-  const classic = setup({ seed: 777 });
-  classic.game.start();
-  const c1 = snapshot(classic.game).cards.map(function (c) { return c.symbolId; });
-  classic.game.restart();
-  const c2 = snapshot(classic.game).cards.map(function (c) { return c.symbolId; });
-  assert.notDeepEqual(c2, c1, '经典不传 createRng 时 rng 流继续 → 重开牌序不同');
-  // 经典首轮与 createRng(777) 首轮同源（同为 createSeededRng(777)）
-  assert.deepEqual(first, c1, 'createRng 首轮应与同 seed 经典首轮一致');
-});
-
-test('M8-02 initialDifficulty：传 normal → 初始难度 normal 且不写 settings；不传用 settings 当前难度；非法值回退 settings', function () {
-  const sRaw = settingsRaw();
-  const base = makeBase({ initial: { [SETTINGS]: sRaw } });
-  const g = setup({ storage: base, gameOptions: { initialDifficulty: 'normal', mode: 'daily' } });
-  assert.equal(snapshot(g.game).difficultyId, 'normal', 'initialDifficulty 应设置初始难度');
-  assert.equal(snapshot(g.game).mode, 'daily');
-  assert.equal(g.game.getSettings().difficultyId, 'hard', 'initialDifficulty 不得改写 settings');
-  assert.equal(base.raw(SETTINGS), sRaw, 'initialDifficulty 不得写存储');
-  assert.equal(g.game.start().ok, true);
-  assert.equal(snapshot(g.game).cards.length, 16, 'normal → 16 张');
-  assert.equal(snapshot(g.game).difficultyId, 'normal');
-  g.game.restart();
-  assert.equal(snapshot(g.game).difficultyId, 'normal', '重开保持 normal');
-  assert.equal(base.raw(SETTINGS), sRaw);
-
-  // 不传 initialDifficulty → 沿用 settings 当前难度
-  const g2 = setup({ storage: makeBase({ initial: { [SETTINGS]: sRaw } }) });
-  assert.equal(snapshot(g2.game).difficultyId, 'hard', '未传时应使用 settings 当前难度');
-
-  // 非法 initialDifficulty → 回退 settings 当前难度（不崩）
-  const g3 = setup({ storage: makeBase({ initial: { [SETTINGS]: sRaw } }), gameOptions: { initialDifficulty: 'no-such-diff' } });
-  assert.equal(snapshot(g3.game).difficultyId, 'hard', '非法 initialDifficulty 应回退 settings');
-  assert.equal(g3.game.start().ok, true);
-  assert.equal(snapshot(g3.game).cards.length, 20, 'hard → 20 张');
 });
 
 test('M3-08 关联对→图鉴：assoc D3 10 对每对两面经 speciesIdsForCards 去重为同一物种；逐对 collect 各 +1；环境/关联面均归属物种', function () {

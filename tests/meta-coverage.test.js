@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * AC 覆盖自检（Phase 2 增量；最终口径 77 [L] 行 + 19 [M] 行）：
- * 1) 旧 39 条 [L] AC 全部保留；Phase 1/2 新增 [L]/[L+M] AC 均有映射（当前 72 行，最终 77）；
+ * AC 覆盖自检（Phase 2 终态；M8 未交付 N/A）：交付口径 72 [L] 行 + 17 [M] 行；
+ * 1) 旧 39 条 [L] AC 全部保留；Phase 1/2 新增 [L]/[L+M] AC 均有映射（72 行 = 最终 77 − M8 N/A 5）；
  * 2) 映射文件存在且文件内含该 AC 编号；关键用例名与真实 test() 一致（支持「…」前缀）；
  * 3) [M]/[L+M] 人工核验映射独立成表（19 行），V# 合法、唯一、覆盖 V1–V15，不混入 [L] 主表；
  *    repo 精简版不含 docs/（.gitignore 排除）：REG-07 自包含；本地存在 docs/arch/dino-verification.md 时附加核对 V# 存在；
@@ -51,9 +51,11 @@ const NEW_L_ACS = [
   'REG-01', 'REG-02', 'REG-03', 'REG-04', 'REG-05', 'REG-06', 'REG-08',
 ];
 
-// [M] 独立项（11）与 [L+M] 双表项（8）= [M] 表 19 行
-const M_ONLY_ACS = ['TH-06', 'TH-07', 'TH-08', 'SYM-05', 'SYM-06', 'M1-07', 'M1-08', 'M1-09', 'M3-07', 'M8-05', 'REG-07'];
-const DUAL_ACS = ['TH-01', 'TH-03', 'TH-05', 'TH-10', 'SYM-03', 'M3-05', 'M8-06', 'REG-08'];
+// M8 本版不交付（N/A）：M8-01..06 仅列于 AC-COVERAGE §4 N/A 表，不纳入任何 REQUIRED 常量/统计
+const M8_ACS = ['M8-01', 'M8-02', 'M8-03', 'M8-04', 'M8-05', 'M8-06'];
+// [M] 独立项（10）与 [L+M] 双表项（7）= [M] 表 17 行（M8-05/06 未交付 → N/A）
+const M_ONLY_ACS = ['TH-06', 'TH-07', 'TH-08', 'SYM-05', 'SYM-06', 'M1-07', 'M1-08', 'M1-09', 'M3-07', 'REG-07'];
+const DUAL_ACS = ['TH-01', 'TH-03', 'TH-05', 'TH-10', 'SYM-03', 'M3-05', 'REG-08'];
 
 const REQUIRED_L_ACS = LEGACY_L_ACS.concat(NEW_L_ACS);
 const REQUIRED_M_ACS = M_ONLY_ACS.concat(DUAL_ACS);
@@ -230,7 +232,7 @@ test('AC-58 用例文件齐全：Phase 2 测试文件与 helpers 均存在', fun
   }
 });
 
-test('AC-58/REG-06 新增 AC 收录完整：已映射新 AC 均在 SPEC 49 条内、编号唯一；[L] 行数=REQUIRED_L_ACS；[M] 表 19 行；旧 39 条不丢失', function () {
+test('AC-58/REG-06 新增 AC 收录完整：已映射新 AC 均在 SPEC 49 条内、编号唯一；[L] 行数=REQUIRED_L_ACS；[M] 表 17 行；旧 39 条不丢失；M8 未交付 N/A', function () {
   const parsed = parseCoverage();
   const mainIds = parsed.main.map(function (r) { return r.ac; });
   const mIds = parsed.mRows.map(function (r) { return r.ac; });
@@ -243,17 +245,64 @@ test('AC-58/REG-06 新增 AC 收录完整：已映射新 AC 均在 SPEC 49 条�
   for (const ac of mIds) assert.ok(specSet.has(ac), '[M] 表出现未知 AC: ' + ac);
   for (const ac of LEGACY_L_ACS) assert.ok(mainIds.includes(ac), '旧 39 条 [L] AC 丢失: ' + ac);
   assert.equal(parsed.main.length, REQUIRED_L_ACS.length, '[L] 行数应等于 REQUIRED_L_ACS');
-  assert.equal(parsed.mRows.length, REQUIRED_M_ACS.length, '[M] 表行数应等于 REQUIRED_M_ACS（19）');
-  assert.equal(REQUIRED_M_ACS.length, 19);
-  assert.deepEqual(mIds.sort(), REQUIRED_M_ACS.slice().sort(), '[M] 表应覆盖全部 [M]/[L+M] AC');
+  assert.equal(parsed.mRows.length, REQUIRED_M_ACS.length, '[M] 表行数应等于 REQUIRED_M_ACS（17）');
+  assert.equal(REQUIRED_M_ACS.length, 17);
+  assert.deepEqual(mIds.sort(), REQUIRED_M_ACS.slice().sort(), '[M] 表应覆盖全部已交付 [M]/[L+M] AC');
+  // M8 未交付：不得出现在 [L] 主表或 [M] 表；已交付新 AC = 49 − 6 = 43
+  const mappedNew = new Set(mainIds.concat(mIds).filter(function (ac) { return !LEGACY_L_ACS.includes(ac); }));
+  assert.equal(mappedNew.size, 43, '已交付新 AC 应 43 条（49 − M8 N/A 6）');
+  for (const ac of M8_ACS) {
+    assert.equal(mainIds.includes(ac), false, 'M8 AC 不得进入 [L] 主表（N/A）: ' + ac);
+    assert.equal(mIds.includes(ac), false, 'M8 AC 不得进入 [M] 表（N/A）: ' + ac);
+  }
   for (const ac of M_ONLY_ACS) assert.equal(mainIds.includes(ac), false, '[M]-only AC 不得混入 [L] 主表: ' + ac);
   // 已实现的 [L+M] 必须双表一致（Phase 2/3 补齐后 8 条全双表）
   for (const ac of DUAL_ACS) {
     if (mainIds.includes(ac)) assert.ok(mIds.includes(ac), '[L+M] AC 在 [M] 表缺失: ' + ac);
   }
   const implementedDual = DUAL_ACS.filter(function (ac) { return mainIds.includes(ac); });
-  assert.ok(implementedDual.length >= 7, 'Phase 2 至少 7 条 [L+M] 已双表（TH-01/03/05/10、SYM-03、M3-05、REG-08；M8-06 待 Phase 3）');
+  assert.equal(implementedDual.length, 7, '已交付 7 条 [L+M] 应双表（TH-01/03/05/10、SYM-03、M3-05、REG-08；M8-06 未交付 N/A）');
   assert.ok(mainIds.includes('M3-05'), 'M3-05 [L+M] 应在 Phase 2 进入 [L] 主表');
+});
+
+test('AC-58/REG-06 M8 未交付（N/A）护栏：M8-01..06 标 N/A 且不在 [L] 主表/[M] 表；无 src/core/daily.js 与 tests/daily.test.js；index/src 去注释后无「今日挑战」/daily 入口与 mm.v1.daily 读写；AC-COVERAGE 含 N/A 说明', function () {
+  const parsed = parseCoverage();
+  const text = parsed.text;
+  const mainIds = parsed.main.map(function (r) { return r.ac; });
+  const mIds = parsed.mRows.map(function (r) { return r.ac; });
+
+  assert.equal(ALL_SPEC_ACS.length, 49, 'SPEC §4 仍 49 条（含 M8 N/A 6）');
+  assert.equal(M8_ACS.length, 6);
+  for (const ac of M8_ACS) {
+    assert.equal(mainIds.includes(ac), false, ac + '（N/A）不得进入 [L] 主表');
+    assert.equal(mIds.includes(ac), false, ac + '（N/A）不得进入 [M] 表');
+    assert.ok(text.includes(ac + '（N/A）'), 'AC-COVERAGE §4 N/A 表必须显式标注 ' + ac + '（N/A）');
+    assert.equal(REQUIRED_L_ACS.includes(ac), false, ac + ' 不得进 REQUIRED_L_ACS');
+    assert.equal(REQUIRED_M_ACS.includes(ac), false, ac + ' 不得进 REQUIRED_M_ACS');
+  }
+  assert.ok(text.includes('M8 每日挑战未交付（N/A）'), 'AC-COVERAGE 必须含 M8 未交付说明章节');
+  // 无 M8 代码/测试产物
+  assert.equal(fs.existsSync(path.join(ROOT, 'src', 'core', 'daily.js')), false, 'M8 未交付：不得存在 src/core/daily.js');
+  assert.equal(fs.existsSync(path.join(TESTS_DIR, 'daily.test.js')), false, 'M8 未交付：不得存在 tests/daily.test.js');
+  // index + src（去注释）无 M8 入口/文案/键；tests/ 的无关键隔离断言（dex.test 的 mm.v1.daily）不计入
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const jsFiles = [];
+  (function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.js')) jsFiles.push(full);
+    }
+  })(path.join(ROOT, 'src'));
+  const joined = html + '\n' + jsFiles.map(function (f) {
+    return fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  }).join('\n');
+  for (const needle of ['今日挑战', '今日最佳', 'mm.v1.daily', 'src/core/daily.js', 'core/daily.js', 'Daily', 'createRng', 'initialDifficulty']) {
+    assert.equal(joined.includes(needle), false, 'M8 未交付：index/src 不得残留 ' + needle);
+  }
+  assert.equal(/\bdaily\b/i.test(joined), false, 'M8 未交付：index/src 不得残留 daily 标识/入口');
+  const scripts = html.match(/<script\b[^>]*\bsrc="([^"]+)"/g) || [];
+  assert.equal(scripts.some(function (s) { return /daily/i.test(s); }), false, 'index 不得加载 daily 脚本');
 });
 
 test('AC-58/REG-07 [M] 人工映射有效（自包含）：[M]/[L+M] 行 V# 合法、唯一、覆盖 V1–V15；[M] 不混入 [L] 主表；[L+M] 双表一致；本地有 docs 时附加核对', function () {
@@ -261,7 +310,7 @@ test('AC-58/REG-07 [M] 人工映射有效（自包含）：[M]/[L+M] 行 V# 合�
   const verification = readVerificationOptional(); // 干净副本/CI 无 docs → null；本地工作树有 docs → 附加核对
   const validVs = [];
   for (let i = 1; i <= 15; i += 1) validVs.push('V' + i);
-  assert.equal(parsed.mRows.length, 19, '[M] 表应 19 行（11 [M] + 8 [L+M]）');
+  assert.equal(parsed.mRows.length, 17, '[M] 表应 17 行（10 [M] + 7 [L+M]；M8-05/06 未交付 N/A）');
 
   for (const row of parsed.mRows) {
     assert.ok(row.vs.length >= 1, row.ac + ' 未列核验项（V#）');
@@ -332,7 +381,7 @@ test('REG-02 行为断言基线保护：state-machine 17/events 11/scoring 7/sta
     );
   }
   const metaCount = countTestNamesInFile(path.join(TESTS_DIR, 'meta-coverage.test.js'));
-  assert.ok(metaCount >= 10, 'meta-coverage 用例数应 ≥10（旧 6 + 新增 4），实际 ' + metaCount);
+  assert.ok(metaCount >= 11, 'meta-coverage 用例数应 ≥11（旧 6 + 新增 5），实际 ' + metaCount);
 
   // 既有「配对失败」用例名保留（TH-04 豁免：既有测试名不改）
   const failedNameCount = listTestFiles().reduce(function (sum, file) {

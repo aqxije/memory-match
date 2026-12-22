@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * 存储键重定向与独立榜隔离：M3-04、M8-04（映射口径）、REG-03/04、SYM-06、TH-10
+ * 存储键重定向与独立榜隔离：M3-04、REG-03/04、SYM-06、TH-10（M8 未交付：null 映射按通用 shim 契约测试，不涉及 daily 键/入口）
  * 权威：docs/spec/SPEC-dino.md §3.2/§3.3/§3.5、§4；docs/arch/dino-design.md §3.5
  * 纯逻辑（Node 无 DOM）；fake base storage + 真实 leaderboard/settings；不 mock 内部函数。
  */
@@ -22,9 +22,8 @@ const CLASSIC = 'mm.v1.leaderboard';
 const ASSOC = 'mm.v1.leaderboard.assoc';
 const SETTINGS = 'mm.v1.settings';
 const DEX = 'mm.v1.dex';
-const DAILY = 'mm.v1.daily';
 const ASSOC_MAP = { 'mm.v1.leaderboard': 'mm.v1.leaderboard.assoc' };
-const DAILY_MAP = { 'mm.v1.leaderboard': null };
+const NULL_MAP = { 'mm.v1.leaderboard': null };
 
 /** fake storage + isDegraded（base 契约：getItem/setItem/removeItem/isDegraded） */
 function makeBase(options) {
@@ -69,7 +68,7 @@ test('M3-04 storage.js UMD：Node require 导出 createStorage 与 createKeyRedi
   assert.equal(s.getItem('mm.test.k'), null);
 });
 
-test('M3-04 精确映射：mm.v1.leaderboard→mm.v1.leaderboard.assoc；set/get/remove 委托；settings/dex/daily/未知键透传原键', function () {
+test('M3-04 精确映射：mm.v1.leaderboard→mm.v1.leaderboard.assoc；set/get/remove 委托；settings/dex/未知键透传原键', function () {
   const base = makeBase({ initial: { [CLASSIC]: classicBoardRaw() } });
   const wrapper = createKeyRedirectStorage(base, ASSOC_MAP);
 
@@ -89,17 +88,17 @@ test('M3-04 精确映射：mm.v1.leaderboard→mm.v1.leaderboard.assoc；set/get
   assert.equal(base.raw(SETTINGS), '{"version":1,"muted":true,"difficulty":"hard"}', 'settings 必须共享原键');
   wrapper.setItem(DEX, '{"version":1,"discovered":{}}');
   assert.equal(base.raw(DEX), '{"version":1,"discovered":{}}', 'dex 键必须透传');
-  wrapper.setItem(DAILY, '{"version":1,"days":{}}');
-  assert.equal(base.raw(DAILY), '{"version":1,"days":{}}', 'daily 键必须透传');
+  wrapper.setItem('mm.v1.other', '{"x":1}');
+  assert.equal(base.raw('mm.v1.other'), '{"x":1}', '未知键必须透传');
   wrapper.setItem('mm.unknown.key', 'u');
   assert.equal(base.raw('mm.unknown.key'), 'u', '未知键必须透传');
   assert.equal(wrapper.getItem(SETTINGS), base.raw(SETTINGS));
   assert.equal(wrapper.getItem('mm.unknown.key'), 'u');
 });
 
-test('M3-04/M8-04 映射目标 null：写/读/删仅会话内存、不落盘；新 wrapper 读不到；透传键仍落盘', function () {
+test('M3-04 映射目标 null（会话内存）：写/读/删仅会话内存、不落盘；新 wrapper 读不到；透传键仍落盘', function () {
   const base = makeBase();
-  const wrapper = createKeyRedirectStorage(base, DAILY_MAP);
+  const wrapper = createKeyRedirectStorage(base, NULL_MAP);
 
   wrapper.setItem(CLASSIC, '{"mem":1}');
   assert.equal(base.raw(CLASSIC), null, 'null 映射不得写入经典键');
@@ -109,7 +108,7 @@ test('M3-04/M8-04 映射目标 null：写/读/删仅会话内存、不落盘；�
   assert.equal(wrapper.getItem(CLASSIC), null);
   wrapper.setItem(CLASSIC, '{"mem":2}');
 
-  const wrapper2 = createKeyRedirectStorage(base, DAILY_MAP);
+  const wrapper2 = createKeyRedirectStorage(base, NULL_MAP);
   assert.equal(wrapper2.getItem(CLASSIC), null, '新 wrapper 实例读不到上一实例的会话内存');
 
   // 非映射键仍透传落盘
@@ -124,7 +123,7 @@ test('M3-04 isDegraded 透传 base（false/true）；classic 不包装 = base �
   const baseBad = makeBase({ degraded: true });
   assert.equal(createKeyRedirectStorage(baseOk, ASSOC_MAP).isDegraded(), false, 'isDegraded(false) 必须透传');
   assert.equal(createKeyRedirectStorage(baseBad, ASSOC_MAP).isDegraded(), true, 'isDegraded(true) 必须透传');
-  assert.equal(createKeyRedirectStorage(baseBad, DAILY_MAP).isDegraded(), true);
+  assert.equal(createKeyRedirectStorage(baseBad, NULL_MAP).isDegraded(), true);
 
   // classic 不包装：直接使用 base，读写原键
   baseOk.setItem(CLASSIC, '{"classic":1}');
@@ -204,26 +203,26 @@ test('M3-04/REG-04 assoc 榜语义：Top5/排序/最佳分/清空只清 assoc（
   assert.equal(base3.raw(CLASSIC), classicRaw, '写失败不得影响经典键');
 });
 
-test('M8-04 daily 榜映射 null：经 createLeaderboard 写入仅内存、不落盘、无任何 mm.v1.leaderboard* 键；新实例为空', function () {
+test('M3-04 映射 null 的榜（会话内存）：经 createLeaderboard 写入仅内存、不落盘、无任何新键；新实例为空', function () {
   const base = makeBase({ initial: { [CLASSIC]: classicBoardRaw() } });
-  const wrapper = createKeyRedirectStorage(base, DAILY_MAP);
+  const wrapper = createKeyRedirectStorage(base, NULL_MAP);
   const lb = createLeaderboard({ storage: wrapper });
   assert.doesNotThrow(function () { lb.add('normal', entry({ score: 1400 })); });
-  assert.equal(lb.list('normal').length, 1, 'daily 引擎榜在会话内存可见');
+  assert.equal(lb.list('normal').length, 1, '会话内存榜可见');
   assert.equal(lb.best('normal'), 1400);
-  assert.equal(base.raw(ASSOC), null, 'daily 不得写 assoc 键');
-  assert.equal(base.raw(CLASSIC), classicBoardRaw(), 'daily 不得写经典键');
-  assert.equal(base.raw('mm.v1.leaderboard.daily'), null, '不得出现 leaderboard.daily 键');
+  assert.equal(base.raw(ASSOC), null, '不应写 assoc 键');
+  assert.equal(base.raw(CLASSIC), classicBoardRaw(), '不应写经典键');
+  assert.deepEqual(Array.from(base.data.keys()), [CLASSIC], '除预置经典键外不得产生任何新落盘键');
   lb.clear('normal');
   assert.equal(lb.list('normal').length, 0, '清空只作用于内存榜');
 
   // 新实例（同 base）为空
-  const lb2 = createLeaderboard({ storage: createKeyRedirectStorage(base, DAILY_MAP) });
-  assert.deepEqual(lb2.list('normal'), [], '新 daily 实例内存榜应为空');
+  const lb2 = createLeaderboard({ storage: createKeyRedirectStorage(base, NULL_MAP) });
+  assert.deepEqual(lb2.list('normal'), [], '新实例内存榜应为空');
   assert.equal(lb2.best('normal'), 0);
 });
 
-test('M3-04/TH-10 键约束：STORAGE_KEYS 仍恰两键；无 mm.v1.dino.*；新键不进 config；assoc/daily 常量在各自模块', function () {
+test('M3-04/TH-10 键约束：STORAGE_KEYS 仍恰两键；无 mm.v1.dino.*；新键不进 config；assoc 键由 main 重定向装配', function () {
   assert.deepEqual(Config.CONSTANTS.STORAGE_KEYS, {
     leaderboard: 'mm.v1.leaderboard',
     settings: 'mm.v1.settings',
@@ -243,12 +242,12 @@ test('M3-04/TH-10 键约束：STORAGE_KEYS 仍恰两键；无 mm.v1.dino.*；新
   assert.equal(joined.includes('mm.v1.dino.'), false, '全仓不得出现 mm.v1.dino.* 键体系');
 
   const configText = fs.readFileSync(path.join(srcDir, 'core', 'config.js'), 'utf8');
-  for (const key of [DEX, ASSOC, DAILY, 'mm.v1.leaderboard.daily']) {
+  for (const key of [DEX, ASSOC]) {
     assert.equal(configText.includes(key), false, '新键不得写进 config.js: ' + key);
   }
   const storageSrc = fs.readFileSync(path.join(srcDir, 'storage.js'), 'utf8');
   assert.ok(storageSrc.includes('createKeyRedirectStorage'), 'storage.js 必须实现 createKeyRedirectStorage');
-  // 新键常量归属：dex.js 定义 mm.v1.dex；assoc 键由 main 装配（shim 映射）；daily 键由 daily.js（Phase 3）或 main
+  // 新键常量归属：dex.js 定义 mm.v1.dex；assoc 键由 main 装配（shim 映射）；M8 未交付 → 无 daily 键/模块
   const dexSrc = fs.readFileSync(path.join(srcDir, 'core', 'dex.js'), 'utf8');
   assert.ok(dexSrc.includes(DEX), 'dex.js 必须定义 mm.v1.dex');
   const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
