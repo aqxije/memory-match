@@ -5,7 +5,7 @@
   --surface: #FFFFFF;
   --tile: #FFFDF9;
   --line: #F0E2D0;
-  --faint: #8A8496;
+  --faint: #6B6578;         /* 辅助小字：白底 5.59:1 / tile 5.50:1 / 锁定底 5.10:1 / 锁定? 4.55:1（Q-02） */
   --ink: #3D3A4B;
   --ink-soft: #5B5568;
   --primary: #FFC857;        /* 沙漠暖黄按钮；ink 文字 7.17:1 */

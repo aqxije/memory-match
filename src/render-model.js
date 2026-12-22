@@ -351,6 +351,32 @@
     return '本局新发现：' + valid.join('、');
   }
 
+  // 最终一对判定：非空且全部已配对（用于合并「配对播报；结算播报」）
+  function allCardsMatched(cards) {
+    if (!Array.isArray(cards) || !cards.length) { return false; }
+    for (var i = 0; i < cards.length; i += 1) {
+      if (!cards[i] || !cards[i].matched) { return false; }
+    }
+    return true;
+  }
+
+  // 最终对合并播报：matchText 非空 → matchText + '；' + winText；否则 winText
+  function buildRoundEndAnnouncement(matchText, winText) {
+    var match = matchText == null ? '' : String(matchText);
+    var win = winText == null ? '' : String(winText);
+    return match ? match + '；' + win : win;
+  }
+
+  // roundHatches 清空规则：restart；state→menu；state→playing 且 from !== 'paused'；其余保留（暂停/继续不清空）
+  function shouldClearRoundHatches(eventName, payload) {
+    if (eventName === 'restart') { return true; }
+    if (eventName !== 'state') { return false; }
+    var to = payload && payload.to;
+    if (to === 'menu') { return true; }
+    if (to === 'playing') { return payload.from !== 'paused'; }
+    return false;
+  }
+
   function buildEmptyLeaderboardText(mode) {
     return normalizeMode(mode) === 'assoc'
       ? '关联配对还没有记录，快来试试吧！'
@@ -384,6 +410,9 @@
     buildDexAnnouncement: buildDexAnnouncement,
     buildHintAnnouncement: buildHintAnnouncement,
     buildHatchSummary: buildHatchSummary,
+    allCardsMatched: allCardsMatched,
+    buildRoundEndAnnouncement: buildRoundEndAnnouncement,
+    shouldClearRoundHatches: shouldClearRoundHatches,
     buildEmptyLeaderboardText: buildEmptyLeaderboardText,
     buildClearBoardConfirm: buildClearBoardConfirm
   };

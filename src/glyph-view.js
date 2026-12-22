@@ -48,12 +48,5 @@
     if (text) { container.appendChild(container.ownerDocument.createTextNode(text)); }
   }
 
-  // 创建 glyph 容器元素（供渲染层复用）
-  function create(doc, cls) {
-    var el = doc.createElement('span');
-    if (cls) { el.className = cls; }
-    return el;
-  }
-
-  root.MM.Platform.GlyphView = { apply: apply, create: create };
+  root.MM.Platform.GlyphView = { apply: apply };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

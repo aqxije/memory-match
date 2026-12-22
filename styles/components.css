@@ -42,7 +42,7 @@
 }
 .diff__name { grid-area: name; font-size: var(--fs-diff); font-weight: 700; }
 .diff__theme {
-  font-style: normal; font-size: 0.62em; font-weight: 700; color: var(--ink-soft);
+  font-style: normal; font-size: max(12px, 0.62em); font-weight: 700; color: var(--ink-soft);
   margin-left: 6px; padding: 1px 8px; border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.66); border: 1px solid rgba(61, 58, 75, 0.12);
   vertical-align: 2px; white-space: nowrap;
@@ -57,7 +57,7 @@
 .diff:active { transform: scale(0.99); }
 .diff:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .menu-foot { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; max-width: 420px; }
-.menu-foot .btn { flex: 1 1 0; min-width: 0; padding: 10px 2px; font-size: 0.9rem; gap: 2px; white-space: nowrap; }
+.menu-foot .btn { flex: 1 1 auto; min-width: 0; padding: 10px 6px; font-size: 1rem; gap: 3px; white-space: nowrap; }
 .menu-foot .btn--mute { flex: 0 1 auto; padding: 10px 6px; }
 
 /* ---- HUD ---- */
@@ -228,20 +228,21 @@
 }
 .dex-slot__art {
   display: flex; align-items: center; justify-content: center;
-  width: 54px; height: 54px; flex: none; font-size: 26px; font-weight: 800; color: var(--faint, #8A8496);
+  width: 54px; height: 54px; flex: none; font-size: 26px; font-weight: 800; color: var(--faint);
 }
 .dex-slot__art svg { width: 100%; height: 100%; display: block; }
 .dex-slot.is-locked { background: #F8F4EE; border-color: #EFE7DC; }
 .dex-slot.is-locked .dex-slot__art {
-  width: 44px; height: 44px; background: #EDE7DF; color: var(--faint, #8A8496);
+  width: 44px; height: 44px; background: #EDE7DF; color: var(--faint);
   border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
 }
-.dex-slot__name { font-size: 13px; color: var(--ink); line-height: 1.3; }
-.dex-slot.is-locked .dex-slot__name { color: var(--faint, #8A8496); letter-spacing: 0.08em; }
-.dex-slot__fact { font-size: 11px; color: var(--ink-soft); line-height: 1.45; }
-.dex-slot__count { font-size: 11px; font-weight: 700; color: var(--mint-ink); }
-.dex-slot__partner { font-size: 11px; color: var(--forest); font-weight: 600; }
+.dex-slot__name { font-size: 16px; color: var(--ink); line-height: 1.35; }
+.dex-slot.is-locked .dex-slot__name { color: var(--faint); letter-spacing: 0.08em; }
+.dex-slot__fact { font-size: 14px; color: var(--ink-soft); line-height: 1.5; }
+.dex-slot__count { font-size: 13px; font-weight: 700; color: var(--mint-ink); }
+.dex-slot__partner { font-size: 13px; color: var(--forest); font-weight: 600; }
 .dex-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px 0 8px; color: var(--ink-soft); font-size: 1rem; text-align: center; }
+.dex-empty p { font-size: 1rem; }
 .dex-empty p { margin: 0; }
 .dex-empty__art { width: 84px; height: 84px; display: block; }
 .dex-allfound {
@@ -249,7 +250,7 @@
   font-size: 0.95rem; font-weight: 800; color: var(--mint-ink); background: var(--forest-soft);
   border-radius: var(--radius-pill);
 }
-.dex-foot { margin: 0; font-size: 11px; line-height: 1.5; color: var(--faint, #8A8496); text-align: center; }
+.dex-foot { margin: 0; font-size: 12px; line-height: 1.5; color: var(--faint); text-align: center; }
 @media (max-width: 620px) {
   .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel--dex { padding: var(--sp-3); max-height: 94vh; max-height: 94dvh; }
@@ -290,12 +291,12 @@
   background: var(--warn-soft); border: 1px solid #F3DCB8; border-radius: 12px;
 }
 .hud__rule { justify-content: space-between; gap: 8px; padding-top: 3px; border-top: 1px dashed rgba(61, 58, 75, 0.12); }
-.assoc-rule__text { font-size: 0.95rem; font-weight: 600; color: var(--ink); }
+.assoc-rule__text { font-size: 1rem; font-weight: 600; color: var(--ink); }
 .btn--hint {
-  min-height: 44px; padding: 8px 14px; font-size: 0.95rem; font-weight: 700;
+  min-height: 44px; padding: 8px 14px; font-size: 1rem; font-weight: 700;
   background: var(--forest-soft); border: 2px solid #BFE6D7; border-radius: var(--radius-pill); box-shadow: none;
 }
-.btn--hint-close { min-height: 44px; padding: 8px 14px; font-size: 0.95rem; }
+.btn--hint-close { min-height: 44px; padding: 8px 14px; font-size: 1rem; }
 .assoc-hint {
   position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;
   padding: 8px; background: rgba(255, 247, 240, 0.95); border-radius: var(--radius-btn); overflow: hidden;

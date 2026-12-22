@@ -66,7 +66,7 @@
       li.setAttribute('aria-label', entry.unlocked ? ('已发现，' + entry.name + '，发现次数 ×' + entry.count) : '未发现');
       var art = doc.createElement('span');
       art.className = 'dex-slot__art';
-      if (entry.unlocked) { Glyph.apply(art, entry.glyph); } else { art.textContent = '?'; }
+      Glyph.apply(art, entry.glyph); // 已发现=物种 glyph；未发现=VM 的 {kind:'emoji',text:'?'}（单一来源）
       li.appendChild(art);
       var name = doc.createElement('b');
       name.className = 'dex-slot__name';

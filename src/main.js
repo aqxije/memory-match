@@ -56,6 +56,7 @@
       var active = null;
       var activeUnsub = null;
       var roundHatches = [];
+      var finalMatchAnnounce = '';
       var game = createFacade();
 
       function createFacade() {
@@ -105,9 +106,9 @@
         snap = snap || game.getSnapshot();
         if (!snap) { return; }
         var mode = snap.mode === 'assoc' ? 'assoc' : 'classic';
-        var disc = dex.get().discovered;
+        // 图鉴计数走统一 VM（与图鉴 overlay 同源；异常时静默为 0，不影响渲染/播报）
         var found = 0;
-        for (var id in disc) { if (Object.prototype.hasOwnProperty.call(disc, id)) { found += 1; } }
+        try { found = RM.buildDexViewModel(dex.get()).found; } catch (err) { found = 0; }
         var cnt = doc.getElementById('btn-dex-count');
         if (cnt) { cnt.textContent = found + '/18'; }
         var dexBtn = doc.getElementById('btn-dex');
@@ -137,7 +138,7 @@
       var dexView = MM.Platform.DexView.createDexView({
         doc: doc, RM: RM, dex: dex, renderer: renderer,
         announce: function (text) { renderer.announce(text); },
-        onChange: function () { syncMetaDom(game.getSnapshot()); }
+        onChange: function () { try { syncMetaDom(game.getSnapshot()); } catch (err) {} }
       });
       renderer.setDexView(dexView);
       var hintView = MM.Platform.HintView.createHintView({
@@ -198,25 +199,32 @@
         var newlyUnlocked = [];
         var matchCtx = null;
         // ① 元层：配对成功 → 图鉴收集（任意模式；同一对按物种去重；环境/关联面归属物种）
+        // 元层异常隔离（Q-07）：失败时静默，继续渲染/播报；不打断游戏事件流
         if (name === 'match' && payload && payload.cardIds) {
-          matchCtx = matchContext(snap, payload);
-          matchCtx.speciesIds.forEach(function (sid) {
-            var res = dex.collect(sid);
-            if (res.isNew) {
-              var sp = Catalog.getSpecies(sid);
-              var nm = sp ? sp.name : sid;
-              roundHatches.push(nm);
-              newlyUnlocked.push(nm);
-            }
-          });
+          try {
+            matchCtx = matchContext(snap, payload);
+            matchCtx.speciesIds.forEach(function (sid) {
+              var res = dex.collect(sid);
+              if (res.isNew) {
+                var sp = Catalog.getSpecies(sid);
+                var nm = sp ? sp.name : sid;
+                roundHatches.push(nm);
+                newlyUnlocked.push(nm);
+              }
+            });
+          } catch (err) {
+            matchCtx = null;
+            newlyUnlocked = [];
+          }
         }
-        if (name === 'restart' || (name === 'state' && (payload.to === 'playing' || payload.to === 'menu'))) { roundHatches = []; }
+        // C2：暂停/继续（from==='paused'）不清空本局新发现；重开/返菜单/新开局才清空
+        if (RM.shouldClearRoundHatches(name, payload)) { roundHatches = []; finalMatchAnnounce = ''; }
         if (name === 'restart') { hintView.close(true); }
         if (name === 'state' && payload.to === 'playing' && dexView.isOpen()) { dexView.close(true); }
         // ② 提示层同步（先于 render；非 assoc/非 playing/状态或模式变化 → 静默收起）+ 渲染 + 元层 DOM
         hintView.sync(snap);
         renderer.render(snap);
-        syncMetaDom(snap);
+        try { syncMetaDom(snap); } catch (err) {}
         // ③ 音效 / 粒子 / 播报
         if (name === 'flip') {
           audio.play('flip');
@@ -228,14 +236,17 @@
             audio.play('hatch');
             if (payload.cardIds.length > 1) { renderer.burstAtCard(payload.cardIds[1], 8); }
           }
-          renderer.announce(RM.buildMatchAnnouncement({
+          var matchText = RM.buildMatchAnnouncement({
             mode: mode,
             speciesName: matchCtx ? matchCtx.speciesName : '',
             relationName: matchCtx ? matchCtx.relationName : '',
             scoreDelta: payload.scoreDelta,
             combo: payload.combo,
             newlyUnlocked: newlyUnlocked
-          }));
+          });
+          // C1：最终一对暂存配对播报，等 won 合并为单条「配对播报；结算播报」；非最终对照旧立即播报
+          if (RM.allCardsMatched(snap.cards)) { finalMatchAnnounce = matchText; }
+          else { renderer.announce(matchText); }
         } else if (name === 'mismatch') {
           audio.play('mismatch');
           renderer.shake(payload.cardIds || []);
@@ -244,7 +255,13 @@
         } else if (name === 'won') {
           audio.play('win');
           fx.celebrate();
-          renderer.announce(RM.buildWinAnnouncement({ mode: mode, stars: payload.stars, score: payload.score, isNewRecord: payload.isNewRecord }));
+          var winText = RM.buildWinAnnouncement({ mode: mode, stars: payload.stars, score: payload.score, isNewRecord: payload.isNewRecord });
+          if (finalMatchAnnounce) {
+            renderer.announce(RM.buildRoundEndAnnouncement(finalMatchAnnounce, winText));
+            finalMatchAnnounce = '';
+          } else {
+            renderer.announce(winText);
+          }
         } else if (name === 'state') {
           if (payload.to === 'paused') { fx.clear(); audio.suspend(); renderer.announce('已暂停'); }
           else if (payload.to === 'playing') { audio.resume(); }

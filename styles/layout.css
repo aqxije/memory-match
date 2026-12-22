@@ -67,11 +67,12 @@ body {
   inset: 0;
   z-index: 30;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start; /* 自动外边距居中；内容高于视口时从顶部可达可滚动（O1） */
   padding: var(--sp-4);
   background: rgba(255, 247, 240, 0.86);
   overflow-y: auto;
 }
+.screen--overlay > .panel { margin-top: auto; margin-bottom: auto; }
 .screen--dex { z-index: 45; }
 
 /* 游戏页三段：HUD / 棋盘 / 底部按钮 */
@@ -144,6 +145,12 @@ body.needs-scroll .board-wrap {
 }
 
 /* 横屏 / 矮屏：压缩 HUD 与底部，给棋盘让高度 */
+@media (max-height: 500px) {
+  .screen--menu { justify-content: flex-start; }
+  .screen--overlay { padding: var(--sp-2); }
+  .panel { padding: var(--sp-4); }
+}
+
 @media (orientation: landscape) and (max-height: 500px) {
   .hud { flex-direction: row; flex-wrap: wrap; gap: 2px var(--sp-3); padding: 4px var(--sp-2); }
   .hud__row { gap: 2px var(--sp-2); font-size: 1rem; }
