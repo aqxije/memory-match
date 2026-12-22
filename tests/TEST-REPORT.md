@@ -8,7 +8,7 @@
 | 分支/基线 | `feat/dino-theme`；Phase 0 `8e44fb2`（122/122）→ Phase 1 工作树 |
 | 环境 | Node.js v26.13.0；仓库根 `/home/l/文档/deepseek-harness/default-workspace` |
 | 命令 | `node --test tests/` |
-| 结果 | **tests 175 / pass 174 / fail 1**（唯一失败：TH-10 首屏体积 177,285B=173.1KB > 170KB，已报 Lead 裁决、未改阈值；其余全绿；裁决后复测更新） |
+| 结果 | **tests 175 / pass 175 / fail 0 / cancelled 0 / skipped 0 / todo 0**，退出码 **0**（Phase 1 全绿；首屏实测 184,063B=179.7KiB ≤ 200KiB 修订预算） |
 | 约束 | 无 DOM、无真实 sleep、无网络；假时钟/固定种子/fake storage；零第三方依赖 |
 
 ### 运行证据
@@ -16,14 +16,15 @@
 ```text
 $ node --test tests/
 ℹ tests 175
-ℹ pass 174
-ℹ fail 1
+ℹ pass 175
+ℹ fail 0
 $ echo $?
-1   # 仅 TH-10 体积：177285 bytes > 174080（待 Lead 裁决；未改阈值）
+0
 ```
 
 - Phase 0 纯搬移验收：`8e44fb2 refactor(dino): Phase 0 pure move — event-bus + glyph-view`；`git diff 2d64e6a..8e44fb2 -- tests/` 为空；`node --test tests/` → 122/122、exit 0。
 - 逐文件用例数（合计 175）：cards 8、catalog 13、config 8、dex 14、events 11、leaderboard 14、meta-coverage 10、render-model 21、render-model-dino 10、repo 7、scoring 7、settings 8、stars 6、state-machine 17、theme-copy 5、timer 9、wiring 7。
+- 复测时间：2026-12-22 21:30（实现侧 Phase 1 工作树，commit 待提；提交后复核记录见文末「Phase 1 commit 复核」）。
 
 ### 既有 122 条影响（白名单 11–14 条；行为断言零放宽）
 
@@ -39,15 +40,26 @@ $ echo $?
 - `meta-coverage.test.js` 6→10：新 AC 收录（REG-06）、[M] V# 映射（REG-07）、强校验保持（REG-08）、行为断言基线保护（REG-02）。
 - AC 映射见 `tests/AC-COVERAGE.md`：Phase 1 当前 **[L] 62 行**（旧 39 + 新 23）+ **[M] 19 行**；最终 [L] 77 行（旧 39 + [L] 30 + [L+M] 8）+ [M] 19 行；Phase 2（M3 7 + REG-01/03/04）与 Phase 3（M8 5）补齐。
 
-### 失败归因（当前）
+### 体积预算裁决与失败归因（已解决）
 
-- **唯一红：TH-10 首屏体积**（实现侧体积，非测试错误、非行为放宽）：统一口径 `index.html + styles/*.css×4 + 20 个 <script src>` 未压缩 = **177,285 B = 173.1 KB**；预算 170 KB（174,080 B）→ 超 **3,205 B ≈ 3.1 KB（1.8%）**。构成：index 39,720（sprite 27,226 + 非 sprite 12,494）+ 脚本 120,967（render.js 22,345、game 17,412、render-model 14,943、main 8,901、catalog 8,367、dex-view 6,840、其余 42,159）+ CSS 16,598。其余 TH-10 项通过：sprite 27,226 ≤60KB、单 symbol 最大 1,984 ≤3KB、单文件最大 render.js 498 行 ≤500。已报 Lead 裁决（建议：A 精简 sprite ~3.2KB / B 压 CSS·HTML 空白 / C 预算 170→175KB / D 瘦身注释），**阈值未改**；裁决后复测并更新本表。
-- 过程中已解决（实现未完成，非逻辑缺陷）：缺 `src/dex-view.js`、main.js boot/接线、README 重写、4 句文案（确定清空图鉴吗/只会清空图鉴/确定清空/设备降级提示）；实现侧补齐后 174/175 绿。`catalog`/`dex` 契约首次运行即通过（catalog+dex 27/27；视图 66/66）。
+- **Lead 裁决（2026-12-22）**：首屏未压缩预算由 **170 KiB 修订为 200 KiB（204,800 B）**；理由：18 只内联 SVG sprite 27.2KB + 图鉴/主题界面后 Phase 1 实测 174.7 KiB（+2.8%），Phase 2/3 预计再 +10–20KB；不牺牲 CSS/JS 注释与可读性。**测量口径不变**：`index.html + styles/*.css + 全部 <script src>` 未压缩字节；sprite ≤60KB、每只 ≤3KB、单文件 ≤500 行不变。
+- **实测（最终工作树，21:30）**：**184,063 B = 179.7 KiB**；预算 204,800 B → 余量 **20,737 B（20.3 KiB）**。其中 index 39,885（sprite 27,226 + 非 sprite 12,659）、scripts 121,728、CSS 22,450（Phase 1 收尾补全图鉴/主题样式后较 Lead 裁决时 +5,183B）。若仍按旧 170 KiB 会超 9,983 B；按 200 KiB 通过。其余 TH-10 项通过：sprite 27,226 ≤60,480 B、单 symbol 最大 1,984 ≤3,072 B、单文件最大 render.js 498 行 ≤500、index 240 行。
+- **测试侧修改（仅阈值/说明）**：`tests/wiring.test.js` TH-10 用例：`170 * 1024` → `200 * 1024`；用例名/注释注明「Lead 2026-12-22 修订自 170KB」；其余断言（sprite/单 symbol/行数）不变。
+- 过程中已解决（实现未完成，非逻辑缺陷）：缺 `src/dex-view.js`、main.js boot/接线、README 重写、4 句文案（确定清空图鉴吗/只会清空图鉴/确定清空/设备降级提示）；实现侧补齐后全绿。`catalog`/`dex` 契约首次运行即通过（catalog+dex 27/27；视图 66/66）；无实现逻辑缺陷。
 
 ### 待 Phase 2/3
 
 - Phase 2（M3）：`related-deck.test.js`、`storage-redirect.test.js`、`game-seams.test.js` + `render-model-dino`/`wiring`/`theme-copy` 的 M3 用例 + AC-COVERAGE M3 7 行 + REG-01/03/04；Phase 3（M8）：`daily.test.js` + 相关用例 + M8 5 行（砍 M8 则 N/A）。
 - `[M]` 人工核验：按 `docs/arch/dino-verification.md` V1–V15 执行；证据存 `reviews/dino/`（本测试侧不替代人工核验）。
+
+### Phase 1 commit 复核（2026-12-22 21:31）
+
+- 提交：`15cf728 feat(dino): Phase 1 dinosaur theme + M1 dex (catalog, glyph SVG, dex overlay)`（`feat/dino-theme`；父 `8e44fb2` Phase 0；测试/AC 文档随提交）。
+- 复核：`node --test tests/` → **tests 175 / pass 175 / fail 0 / cancelled 0 / skipped 0 / todo 0**，exit 0；`git show --name-only 15cf728` 含 `tests/AC-COVERAGE.md`、`tests/TEST-REPORT.md`、cards/catalog/dex/meta/render-model/render-model-dino/repo/theme-copy/wiring 与 helpers/harness.js；工作区仅本报告后续记录未提交。
+- AC 统计一致：AC-COVERAGE `用例数 175` / `17 个用例文件 + 5 helpers` / `[L] AC 62` / `[M] AC 19`，元测试 10/10 通过。
+- 体积/约束：首屏 184,063 B = 179.7 KiB ≤ 200 KiB（余量 20,737 B）；sprite 27,226 B ≤60KB；单 symbol 最大 1,984 B ≤3KB；单文件最大 render.js 498 行 ≤500。
+- 行为断言零放宽：非白名单行为文件（state-machine/events/scoring/stars/leaderboard/settings/timer 等）在 `15cf728` 中无 diff；`REG-02` 元测试锁定基线用例数与既有「配对失败」用例名。
+- 结论：**Phase 1 验收通过**；M3（Phase 2）/M8（Phase 3）待后续。
 
 ---
 
