@@ -3,17 +3,17 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = factory(
       require('./rng.js'), require('./config.js'), require('./deck.js'), require('./scoring.js'),
-      require('./timer.js'), require('./leaderboard.js'), require('./settings.js')
+      require('./timer.js'), require('./leaderboard.js'), require('./settings.js'), require('./event-bus.js')
     );
   } else {
     root.MM = root.MM || {};
     root.MM.Core = root.MM.Core || {};
     root.MM.Core.Game = factory(
       root.MM.Core.Rng, root.MM.Core.Config, root.MM.Core.Deck, root.MM.Core.Scoring,
-      root.MM.Core.Timer, root.MM.Core.Leaderboard, root.MM.Core.Settings
+      root.MM.Core.Timer, root.MM.Core.Leaderboard, root.MM.Core.Settings, root.MM.Core.EventBus
     );
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Rng, Config, Deck, Scoring, Timer, Leaderboard, Settings) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Rng, Config, Deck, Scoring, Timer, Leaderboard, Settings, EventBus) {
   'use strict';
   if (!Rng) { throw new Error('[MM] Game requires MM.Core.Rng'); }
   if (!Config) { throw new Error('[MM] Game requires MM.Core.Config'); }
@@ -22,6 +22,7 @@
   if (!Timer) { throw new Error('[MM] Game requires MM.Core.Timer'); }
   if (!Leaderboard) { throw new Error('[MM] Game requires MM.Core.Leaderboard'); }
   if (!Settings) { throw new Error('[MM] Game requires MM.Core.Settings'); }
+  if (!EventBus) { throw new Error('[MM] Game requires MM.Core.EventBus'); }
   var C = Config.CONSTANTS;
 
   function createGame(options) {
@@ -38,6 +39,7 @@
     var timer = options.timer || Timer.createTimer();
     var seed = options.seed != null ? options.seed : null;
     var rng = options.rng || (seed != null ? Rng.createSeededRng(seed) : Math.random);
+    var bus = EventBus.createEventBus({ onError: onError });
 
     var settings = Settings.createSettings({ storage: storage });
     var leaderboard = Leaderboard.createLeaderboard({ storage: storage, wallNow: wallNow });
@@ -61,9 +63,7 @@
     var isNewRecord = false;
     var lastRank = null;
     var returnState = 'menu';
-    var dispatching = false;
     var timers = { judge: null, hide: null, tick: null };
-    var listeners = Object.create(null);
 
     // ---- 工具 ----
     function diffOf(id) {
@@ -80,7 +80,7 @@
       return null;
     }
     function elapsedMs() { return stopwatch.elapsed(); }
-    function guard() { return dispatching ? { ok: false, reason: 'busy' } : null; }
+    function guard() { return bus.isDispatching() ? { ok: false, reason: 'busy' } : null; }
 
     // ---- 定时器（可冻结/恢复，暂停不丢剩余时间） ----
     function schedule(kind, fn, ms) {
@@ -118,35 +118,9 @@
     }
     function cancelAll() { cancel('judge'); cancel('hide'); cancel('tick'); }
 
-    // ---- 事件总线（逐订阅者 try/catch；派发期间禁止改状态） ----
-    function subscribe(event, handler) {
-      if (typeof handler !== 'function') { throw new TypeError('[MM] subscribe requires a function'); }
-      var list = listeners[event] || (listeners[event] = []);
-      list.push(handler);
-      var active = true;
-      return function unsubscribe() {
-        if (!active) { return; }
-        active = false;
-        var i = list.indexOf(handler);
-        if (i !== -1) { list.splice(i, 1); }
-      };
-    }
-    function emit(event, payload) {
-      var direct = listeners[event] ? listeners[event].slice() : [];
-      var wild = listeners['*'] ? listeners['*'].slice() : [];
-      dispatching = true;
-      try {
-        var i;
-        for (i = 0; i < direct.length; i += 1) {
-          try { direct[i](payload, event); } catch (err) { onError(err, event); }
-        }
-        for (i = 0; i < wild.length; i += 1) {
-          try { wild[i](payload, event); } catch (err) { onError(err, event); }
-        }
-      } finally {
-        dispatching = false;
-      }
-    }
+    // ---- 事件总线（纯搬移至 event-bus.js；语义与订阅契约保持不变） ----
+    function subscribe(event, handler) { return bus.subscribe(event, handler); }
+    function emit(event, payload) { bus.emit(event, payload); }
 
     // ---- 局内重置（AC-38 / logic.md §6.5 清单） ----
     function resetRound(diff) {

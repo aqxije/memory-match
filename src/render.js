@@ -13,8 +13,10 @@
     var fx = options.fx || null;
     var RM = root.MM.Core.RenderModel;
     var Config = root.MM.Core.Config;
+    var Glyph = root.MM.Platform.GlyphView;
     if (!RM) { throw new Error('[MM] Render requires MM.Core.RenderModel'); }
     if (!Config) { throw new Error('[MM] Render requires MM.Core.Config'); }
+    if (!Glyph) { throw new Error('[MM] Render requires MM.Platform.GlyphView'); }
     if (!game) { throw new Error('[MM] Render requires game'); }
     function byId(id) { return doc.getElementById(id); }
     function mk(tag, cls, text) {
@@ -276,7 +278,7 @@
         refs.btn.setAttribute('aria-pressed', view.ariaPressed ? 'true' : 'false');
         if (view.disabled) { refs.btn.setAttribute('aria-disabled', 'true'); }
         else { refs.btn.removeAttribute('aria-disabled'); }
-        if (refs.sym.textContent !== view.emoji) { refs.sym.textContent = view.emoji; }
+        Glyph.apply(refs.sym, view.emoji);
         if (refs.name.textContent !== view.name) { refs.name.textContent = view.name; }
       });
     }

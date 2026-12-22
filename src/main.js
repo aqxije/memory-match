@@ -19,14 +19,14 @@
     if (!MM || !MM.Core) {
       missing.push('MM.Core');
     } else {
-      ['Rng', 'Config', 'Deck', 'Scoring', 'Timer', 'Leaderboard', 'Settings', 'Game', 'RenderModel'].forEach(function (name) {
+      ['Rng', 'Config', 'Deck', 'Scoring', 'Timer', 'Leaderboard', 'Settings', 'EventBus', 'Game', 'RenderModel'].forEach(function (name) {
         if (!MM.Core[name]) { missing.push('MM.Core.' + name); }
       });
     }
     if (!MM || !MM.Platform) {
       missing.push('MM.Platform');
     } else {
-      ['Storage', 'Audio', 'Fx', 'Render', 'Input'].forEach(function (name) {
+      ['Storage', 'Audio', 'Fx', 'GlyphView', 'Render', 'Input'].forEach(function (name) {
         if (!MM.Platform[name]) { missing.push('MM.Platform.' + name); }
       });
     }
