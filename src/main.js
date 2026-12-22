@@ -3,20 +3,16 @@
   'use strict';
   root.MM = root.MM || {};
   root.MM.Platform = root.MM.Platform || {};
-
   var D4_NOTE = '关联配对先开放 简单 / 普通 / 困难，挑战难度以后再来';
   var ASSOC_KEY = 'mm.v1.leaderboard.assoc';
-
   function boot() {
     var doc = root.document;
     var errBox = doc.getElementById('boot-error');
     var errDetail = doc.getElementById('boot-error-detail');
-
     function fail(message) {
       if (errBox) { errBox.hidden = false; }
       if (errDetail) { errDetail.textContent = message; }
     }
-
     var MM = root.MM;
     var missing = [];
     if (!MM || !MM.Core) {
@@ -37,7 +33,6 @@
       fail('缺少模块：' + missing.join('、'));
       return;
     }
-
     try {
       var RM = MM.Core.RenderModel;
       var Catalog = MM.Core.Catalog;
@@ -50,7 +45,6 @@
       var audio = MM.Platform.Audio.createAudio({ muted: false });
       var reduced = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
       var fx = MM.Platform.Fx.createFx({ layer: doc.getElementById('fx'), reducedMotion: reduced });
-
       // ---- 模式宿主：classic / assoc 各一个实例；facade 让 renderer/input 只依赖稳定接口 ----
       var activeMode = 'classic';
       var active = null;
@@ -58,7 +52,6 @@
       var roundHatches = [];
       var finalMatchAnnounce = '';
       var game = createFacade();
-
       function createFacade() {
         var methods = ['start', 'pause', 'resume', 'restart', 'switchDifficulty', 'selectDifficulty', 'goToMenu',
           'openLeaderboard', 'closeLeaderboard', 'toggleMute', 'handleVisibilityChange', 'flip',
@@ -72,7 +65,6 @@
         });
         return facade;
       }
-
       function createRound(mode) {
         if (mode === 'assoc') {
           var shim = MM.Platform.Storage.createKeyRedirectStorage(storage, { 'mm.v1.leaderboard': ASSOC_KEY });
@@ -83,7 +75,6 @@
         }
         return MM.Core.Game.createGame({ storage: storage, timer: timer, rng: Math.random, wallNow: wallNow });
       }
-
       // 切换模式：取消旧订阅 → 建新实例 → 激活 → 同步提示/渲染/元层 DOM
       function activate(mode) {
         var nextMode = mode === 'assoc' ? 'assoc' : 'classic';
@@ -100,7 +91,6 @@
         syncMetaDom(snap);
         return inst;
       }
-
       // 元层/模式 DOM（不进 render.js）：图鉴计数、本局新发现、榜标题/空榜、D4 说明与禁用态
       function syncMetaDom(snap) {
         snap = snap || game.getSnapshot();
@@ -133,7 +123,6 @@
         }
         if (assocNote) { assocNote.hidden = canAssoc; }
       }
-
       var renderer = MM.Platform.Render.createRenderer({ doc: doc, game: game, fx: fx });
       var dexView = MM.Platform.DexView.createDexView({
         doc: doc, RM: RM, dex: dex, renderer: renderer,
@@ -146,7 +135,6 @@
         announce: function (text) { renderer.announce(text); }
       });
       renderer.setHintView(hintView);
-
       var actions = {
         startClassic: function () {
           if (activeMode !== 'classic') { activate('classic'); }
@@ -170,13 +158,11 @@
         closeDex: function () { dexView.close(false); },
         closeHint: function () { hintView.close(false); }
       };
-
       var input = MM.Platform.Input.createInput({
         doc: doc, win: root, game: game, renderer: renderer, audio: audio, actions: actions
       });
       renderer.mount();
       input.bind();
-
       // 配对上下文：物种名 + 关联面名（关联播报用；classic 仅用物种）
       function matchContext(snap, payload) {
         var sids = Catalog.speciesIdsForCards(snap.cards, payload.cardIds || []);
@@ -190,7 +176,6 @@
         }
         return out;
       }
-
       function onEvent(payload, name) {
         var snap = game.getSnapshot();
         if (!snap) { return; }
@@ -273,22 +258,18 @@
           audio.setMuted(payload.muted);
         }
       }
-
       activate('classic');
       dexView.refresh();
       audio.setMuted(!!game.getSettings().muted);
-
       if (root.matchMedia) {
         var mq = root.matchMedia('(prefers-reduced-motion: reduce)');
         var onMotionChange = function (event) { fx.setReducedMotion(event.matches); };
         if (mq.addEventListener) { mq.addEventListener('change', onMotionChange); }
         else if (mq.addListener) { mq.addListener(onMotionChange); }
       }
-
       if (storage.isDegraded()) {
         renderer.announce('这台设备暂时存不了成绩和图鉴，但游戏可以正常玩');
       }
-
       MM.debug = {
         game: game, renderer: renderer, audio: audio, fx: fx, storage: storage, dex: dex,
         dexView: dexView, hintView: hintView, activate: activate,
@@ -299,7 +280,6 @@
       fail(String(err && err.message ? err.message : err));
     }
   }
-
   if (root.document) {
     if (root.document.readyState === 'loading') {
       root.document.addEventListener('DOMContentLoaded', boot);

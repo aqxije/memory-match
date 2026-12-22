@@ -181,7 +181,7 @@
       var pagePadY = screenStyle ? px(screenStyle.paddingTop) : 6;
       if (!pagePadY) { pagePadY = 6; }
       return {
-        hudH: el.hud ? el.hud.getBoundingClientRect().height : 76,
+        hudH: (el.hud ? el.hud.getBoundingClientRect().height : 76) + 16, // + .screen--game 两处 gap（8px×2；规则行已含在 HUD 高度内）
         footerH: el.foot ? el.foot.getBoundingClientRect().height : 56,
         pagePadY: pagePadY
       };

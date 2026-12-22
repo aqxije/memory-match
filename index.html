@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="styles/motion.css">
 </head>
 <body>
-<!-- SPRITE:START（T7 门禁通过；18 只恐龙 + 吉祥物「角角」；viewBox 0 0 64 64；aria-hidden；无 script/foreignObject/外部 href） -->
+<!-- SPRITE:START（T7 门禁；18 恐龙 + 吉祥物角角；aria-hidden） -->
 <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
 <symbol id="dino-trex" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M31 37 C22 33 11 34 4 40 C8 46 18 50 30 48 Z" fill="#D9583B"/><path d="M26 45 C24 49 23 52 24 55 C27 57 32 57 35 55 L36 46 Z" fill="#B4442C"/><path d="M28 34 C34 29 44 30 48 36 C51 42 49 49 43 52 C36 54 29 51 27 44 Z" fill="#D9583B"/><path d="M31 44 C28 47 27 51 28 54 C30 56 36 57 43 56 C44 53 43 49 41 46 C38 43 34 43 31 44 Z" fill="#D9583B"/><path d="M46 37 C50 37 52 38 53 40 L55 42" fill="none" stroke-width="2.8"/><path d="M55 42 l3 1 M55 42 l1.5 3.2" fill="none" stroke-width="2.6"/><path d="M35 25 C35 17 41 12 47 12 C52 12 56 13 58 16 C61 18 62 22 61 25 C60 29 57 32 52 32 L44 33 C39 33 36 30 35 25 Z" fill="#D9583B"/><path d="M44 26.8 C49 28.8 54 28.8 59.5 26" fill="none" stroke-width="2.4"/><path d="M50.5 27.8 L52 31.2 L53.6 27.9 Z" fill="#FFF7E6" stroke-width="1.8"/><path d="M54.6 28 L56 30.8 L57.6 27.6 Z" fill="#FFF7E6" stroke-width="1.8"/><circle cx="48.5" cy="19.8" r="3.1" fill="#FFFFFF" stroke-width="2"/><circle cx="49.3" cy="20.2" r="1.6" fill="#3D3A4B" stroke="none"/><circle cx="49.9" cy="19.2" r="0.75" fill="#FFFFFF" stroke="none"/><circle cx="57.6" cy="19.5" r="1" fill="#3D3A4B" stroke="none"/></g></symbol>
 <symbol id="dino-triceratops" viewBox="0 0 64 64"><g stroke="#3D3A4B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M19 42 C12 40 6 42 3 46 C7 50 14 51 21 49 Z" fill="#D97A1E"/><path d="M23 46 L22 54 C22 56 27 56 28 54 L29 46 Z" fill="#B25F12"/><path d="M41 46 L41 54 C41 56 47 56 47 54 L47 46 Z" fill="#B25F12"/><path d="M15 43 C15 35 23 32 33 32 C42 32 48 36 49 42 C50 48 45 52 37 53 C28 54 18 52 15 48 Z" fill="#D97A1E"/><path d="M17 45 L16 54 C16 56 21 56 23 54 L24 46 Z" fill="#D97A1E"/><path d="M35 46 L34 54 C34 56 40 56 41 54 L42 46 Z" fill="#D97A1E"/><path d="M42 32 C33 30 29 21 33 14 C37 7 47 6 54 9 C60 12 62 20 59 27 C57 31 53 34 48 35 Z" fill="#FFD166"/><circle cx="39" cy="19.5" r="2" fill="#FF8FA3" stroke="none"/><circle cx="43.5" cy="12" r="1.8" fill="#FF8FA3" stroke="none"/><circle cx="51.5" cy="11.5" r="1.8" fill="#FF8FA3" stroke="none"/><path d="M45 28 C47 22 55 20 59 23 C62 26 63 30 61 34 C59 38 55 40 50 39 C45 38 43 33 45 28 Z" fill="#D97A1E"/><path d="M47 23 L44 10 L52 22 Z" fill="#FFF3D6"/><path d="M53 22.5 L55 8 L58.5 22.5 Z" fill="#FFF3D6"/><path d="M57 24 L62 15 L61 26 Z" fill="#FFF3D6"/><path d="M53 35.5 C56 36.6 59 36 61 34.5" fill="none" stroke-width="2.4"/><circle cx="53.5" cy="28.5" r="3.1" fill="#FFFFFF" stroke-width="2"/><circle cx="54.3" cy="28.9" r="1.6" fill="#3D3A4B" stroke="none"/><circle cx="54.9" cy="27.9" r="0.75" fill="#FFFFFF" stroke="none"/></g></symbol>
@@ -38,7 +38,7 @@
   <div class="app" id="app">
     <main class="app__main" id="main">
 
-      <!-- 主菜单 -->
+      <!-- 菜单 -->
       <section id="screen-menu" class="screen screen--menu" aria-labelledby="menu-title">
         <header class="menu-head">
           <h1 id="menu-title" class="title">🦕 恐龙翻翻乐</h1>
@@ -111,7 +111,7 @@
               </ul>
             </div>
           </div>
-          <div id="board" class="board" role="group" aria-label="恐龙蛋卡片区"></div>
+          <div class="board-scroll"><div id="board" class="board" role="group" aria-label="恐龙蛋卡片区"></div></div>
         </div>
         <div class="game-foot" id="game-foot">
           <button id="btn-pause" class="btn btn--ghost" type="button"><span class="btn__icon" aria-hidden="true">⏸</span><span>暂停</span></button>
@@ -187,7 +187,7 @@
         </div>
       </section>
 
-      <!-- 图鉴（应用级 overlay；不进 FSM） -->
+      <!-- 图鉴（overlay；不进 FSM） -->
       <section id="screen-dex" class="screen screen--overlay screen--dex" role="dialog" aria-modal="true" aria-labelledby="dex-title" hidden>
         <div class="panel panel--wide panel--dex">
           <div class="dex-head">
@@ -210,7 +210,7 @@
         </div>
       </section>
 
-      <!-- 二次确认（z-index 50 > 图鉴 45 > 覆盖层 30） -->
+      <!-- 二次确认（z50 > 图鉴 45 > 覆盖层 30） -->
       <div id="confirm" class="confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-text" hidden>
         <div class="panel panel--small">
           <p id="confirm-text" class="panel__text">确定吗？</p>

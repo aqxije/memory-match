@@ -10,7 +10,6 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Config) {
   'use strict';
   if (!Config) { throw new Error('[MM] RenderModel requires MM.Core.Config'); }
-
   var HINT_RULE = '恐龙和它的宝贝是一对';
   var DEX_EMPTY_TEXT = '还没有发现恐龙，去翻翻蛋吧！';
   var DEX_TOTAL = 18;
@@ -18,16 +17,13 @@
     classic: ['再试一次～', '差一点点！', '没关系，记住它们'],
     assoc: ['它们不是一家的哦～', '再找找它的宝贝！', '没关系，记住位置']
   };
-
   // 全域查表：face {id,name,glyph,speciesId,classic}；未知兜底非空 {id,name:'未知',glyph:{kind:'emoji',text:'?'},speciesId:null}
   function getSymbol(id) {
     return Config.getFace(id);
   }
-
   function clamp(min, value, max) {
     return Math.max(min, Math.min(max, value));
   }
-
   // SPEC §6.8：mm:ss（分钟不补零、秒补零）
   function formatTime(ms) {
     var total = Math.max(0, Math.floor((ms || 0) / 1000));
@@ -35,7 +31,6 @@
     var s = total % 60;
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
-
   // ISO 时间戳 → YYYY-MM-DD；非法值返回 '—'（排行榜日期列）
   function formatDate(iso) {
     var t = Date.parse(iso);
@@ -45,7 +40,6 @@
     var day = d.getDate();
     return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
   }
-
   // 布局算法（纯函数）：只算卡片边长，网格形状由 SPEC 固定
   function computeLayout(input) {
     input = input || {};
@@ -58,11 +52,9 @@
     var maxCard = limits.maxCard != null ? limits.maxCard : 96;
     var boardMaxW = limits.boardMaxW != null ? limits.boardMaxW : 720;
     var boardPad = limits.boardPad != null ? limits.boardPad : 2; // .board 的 padding（Q-05）
-
     var w = Math.max(0, viewport.w || 0);
     var h = Math.max(0, viewport.h || 0);
     var vmin = Math.min(w, h);
-
     var padX = clamp(6, 0.015 * vmin, 16);
     var availW = w - 2 * padX - (safe.left || 0) - (safe.right || 0);
     var availH = h - chrome.hudH - chrome.footerH - 2 * chrome.pagePadY - (safe.top || 0) - (safe.bottom || 0);
@@ -74,7 +66,6 @@
     var boardW = Math.min(grid.cols * cardSize + gap * (grid.cols - 1) + 2 * boardPad, boardMaxW);
     var boardH = grid.rows * cardSize + gap * (grid.rows - 1) + 2 * boardPad;
     var fitsViewport = boardW <= availW && boardH <= availH;
-
     return {
       cols: grid.cols,
       rows: grid.rows,
@@ -87,12 +78,10 @@
       needsScroll: !fitsViewport
     };
   }
-
   // ---- 主题 / 模式辅助 ----
   function normalizeMode(mode) {
     return mode === 'assoc' ? 'assoc' : 'classic';
   }
-
   function relationPairOfFace(faceId) {
     var pairs = Config.RELATION_PAIRS || [];
     for (var i = 0; i < pairs.length; i += 1) {
@@ -100,7 +89,6 @@
     }
     return null;
   }
-
   // 关联对的两种名字：{speciesName, relationName, relationFaceId, emoji, text:'霸王龙↔🥩肉排'}
   function pairNames(pair) {
     var species = Config.getSpecies(pair.speciesId);
@@ -116,7 +104,6 @@
       text: speciesName + '↔' + emoji + relFace.name
     };
   }
-
   // M3 配对提示 VM：{expanded, rule, pairs[10]}（顺序=RELATION_PAIRS；不泄露牌位）
   function buildHintViewModel(input) {
     input = input || {};
@@ -126,9 +113,7 @@
       pairs: (Config.RELATION_PAIRS || []).map(pairNames)
     };
   }
-
   function emptyHint() { return { expanded: false, rule: '', pairs: [] }; }
-
   // 卡片 aria（经典/环境：已配对/已翻开/未翻开；关联：已配对，<物种>和<关联面>）
   function cardAriaLabel(card, face, mode) {
     if (card.matched) {
@@ -144,12 +129,10 @@
     if (card.faceUp) { return '已翻开，' + face.name; }
     return '未翻开的恐龙蛋';
   }
-
   function difficultyLabelFor(mode, diff) {
     if (mode === 'assoc') { return '关联配对 · ' + diff.name; }
     return diff.name;
   }
-
   // 快照 + env → 视图模型
   function buildViewModel(snapshot, env) {
     env = env || {};
@@ -162,7 +145,6 @@
       grid: { cols: diff.cols, rows: diff.rows },
       limits: env.limits
     });
-
     var cards = (snapshot.cards || []).map(function (card, index) {
       var face = getSymbol(card.symbolId);
       var isEmoji = face.glyph.kind === 'emoji';
@@ -182,12 +164,10 @@
         labeled: layout.cardSize >= 64
       };
     });
-
     var overlay = null;
     if (snapshot.state === 'paused') { overlay = 'pause'; }
     else if (snapshot.state === 'result') { overlay = 'result'; }
     else if (snapshot.state === 'leaderboard') { overlay = 'leaderboard'; }
-
     var hint = emptyHint();
     var relationHint = '';
     if (mode === 'assoc') {
@@ -199,7 +179,6 @@
         pairs: hintVm.pairs
       };
     }
-
     return {
       screen: snapshot.state,
       mode: mode,
@@ -221,11 +200,9 @@
       liveText: env.liveText || ''
     };
   }
-
   // ---- 图鉴 VM（M1；顺序=SPECIES；未发现不泄露 name/fact/partner） ----
   function isPlainObject(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function isPosInt(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 1; }
-
   function partnerOfSpecies(speciesId) {
     var pairs = Config.RELATION_PAIRS || [];
     for (var i = 0; i < pairs.length; i += 1) {
@@ -236,7 +213,6 @@
     }
     return null;
   }
-
   function buildDexViewModel(dexState) {
     var disc = (isPlainObject(dexState) && isPlainObject(dexState.discovered)) ? dexState.discovered : {};
     var found = 0;
@@ -265,7 +241,6 @@
       allFound: found === DEX_TOTAL
     };
   }
-
   // ---- modal 协调：confirm > dex > hint ----
   function resolveModal(input) {
     input = input || {};
@@ -274,7 +249,6 @@
     if (input.hintOpen) { return 'hint'; }
     return null;
   }
-
   // ---- 文案 / 播报纯函数（SPEC §2.4；首次发现合并追加、连击≥2 后缀） ----
   function buildMatchAnnouncement(input) {
     input = input || {};
@@ -297,20 +271,16 @@
     if (names.length) { text += '，发现新恐龙：' + names.join('、') + '！'; }
     return text;
   }
-
   function buildWinAnnouncement(input) {
     input = input || {};
     var stars = input.stars != null ? input.stars : 1;
     var score = input.score != null ? input.score : 0;
     return (input.isNewRecord ? '新纪录！' : '') + '本局完成，' + stars + ' 星，' + score + ' 分';
   }
-
   function buildFlipAnnouncement(name) { return '翻开' + (name == null ? '' : name); }
-
   function getMismatchHints(mode) {
     return (normalizeMode(mode) === 'assoc' ? MISMATCH_HINTS.assoc : MISMATCH_HINTS.classic).slice();
   }
-
   function buildMismatchHint(mode, index) {
     var list = getMismatchHints(mode);
     var i = Number(index);
@@ -318,15 +288,12 @@
     i = Math.abs(Math.floor(i)) % list.length;
     return list[i];
   }
-
   function buildMismatchAnnouncement(mode) {
     return normalizeMode(mode) === 'assoc' ? '两张不是一对，再试一次' : '两张不一样，再试一次';
   }
-
   function buildStartAnnouncement(mode) {
     return normalizeMode(mode) === 'assoc' ? '关联配对开始，恐龙和它的宝贝是一对' : '';
   }
-
   function buildDexAnnouncement(kind, found) {
     if (kind === 'open') {
       var n = Number(found);
@@ -337,20 +304,17 @@
     if (kind === 'clear') { return '图鉴已清空'; }
     return '';
   }
-
   function buildHintAnnouncement(kind) {
     if (kind === 'open') { return '已展开配对提示'; }
     if (kind === 'close') { return '已收起配对提示'; }
     return '';
   }
-
   function buildHatchSummary(names) {
     if (!Array.isArray(names)) { return ''; }
     var valid = names.filter(function (n) { return typeof n === 'string' && n; });
     if (!valid.length) { return ''; }
     return '本局新发现：' + valid.join('、');
   }
-
   // 最终一对判定：非空且全部已配对（用于合并「配对播报；结算播报」）
   function allCardsMatched(cards) {
     if (!Array.isArray(cards) || !cards.length) { return false; }
@@ -359,14 +323,12 @@
     }
     return true;
   }
-
   // 最终对合并播报：matchText 非空 → matchText + '；' + winText；否则 winText
   function buildRoundEndAnnouncement(matchText, winText) {
     var match = matchText == null ? '' : String(matchText);
     var win = winText == null ? '' : String(winText);
     return match ? match + '；' + win : win;
   }
-
   // roundHatches 清空规则：restart；state→menu；state→playing 且 from !== 'paused'；其余保留（暂停/继续不清空）
   function shouldClearRoundHatches(eventName, payload) {
     if (eventName === 'restart') { return true; }
@@ -376,13 +338,11 @@
     if (to === 'playing') { return payload.from !== 'paused'; }
     return false;
   }
-
   function buildEmptyLeaderboardText(mode) {
     return normalizeMode(mode) === 'assoc'
       ? '关联配对还没有记录，快来试试吧！'
       : '还没有小恐龙留下记录，快来挑战吧！';
   }
-
   function buildClearBoardConfirm(mode, diffName) {
     var name = diffName == null ? '' : diffName;
     if (normalizeMode(mode) === 'assoc') {
@@ -390,7 +350,6 @@
     }
     return '仅清空「' + name + '」的记录吗？其他难度不受影响。';
   }
-
   return {
     computeLayout: computeLayout,
     buildViewModel: buildViewModel,
