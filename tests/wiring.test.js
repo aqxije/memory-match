@@ -943,3 +943,86 @@ test('TH-06/TH-07/TH-08 3D 翻牌正反面 visibility 硬切换静态护栏（�
   const cssLinksWithoutV = links.filter(function (href) { return !/\?v=\d{8}[a-z]?$/.test(href); });
   assert.deepEqual(cssLinksWithoutV, [], '所有 CSS link 必须带 ?v= 缓存破坏：' + cssLinksWithoutV.join(', '));
 });
+
+test('TH-10/REG-05 v6 单文件手机版同步护栏：根 dino-game.html 存在且与 require(tools/build-standalone.js).buildStandalone() 逐字节一致（不一致请重跑 node tools/build-standalone.js）；无 link/script src/styles//src//assets/ 运行时引用；data:image/webp;base64,UklGR 恰 19、data-dino= 恰 2；v5 标记（face-up back hidden、0.14、回退 opacity、reduced-motion）、STAMP、title；≤300KiB；生成器仅 fs/path/require 无危险模式；repo 扫描（index+src）不受影响', function () {
+  const standalonePath = path.join(ROOT, 'dino-game.html');
+  const builderPath = path.join(ROOT, 'tools', 'build-standalone.js');
+  assert.ok(fs.existsSync(standalonePath), '仓库根必须存在 dino-game.html（单文件离线手机版）');
+  assert.ok(fs.existsSync(builderPath), 'tools/build-standalone.js 必须存在（CJS 可选生成器）');
+
+  // ④ 生成器安全/依赖约束：仅 fs/path/require；无 eval/innerHTML/fetch/外链/子进程；确定性 buildStandalone + STAMP
+  const builderSrc = fs.readFileSync(builderPath, 'utf8');
+  const requires = (builderSrc.match(/require\(\s*['"]([^'"]+)['"]\s*\)/g) || []).map(function (s) { return s.replace(/^require\(\s*['"]|['"]\s*\)$/g, ''); });
+  assert.deepEqual(requires.sort(), ['fs', 'path'], 'build-standalone.js 仅允许 require fs/path，实际：' + requires.join(', '));
+  for (const forbidden of ['eval(', 'new Function', 'innerHTML', 'fetch(', 'XMLHttpRequest', 'import(', 'child_process', 'exec(', 'spawn(', 'https://', 'http://', 'type="module"']) {
+    assert.equal(builderSrc.includes(forbidden), false, 'build-standalone.js 不得含危险/外部模式: ' + forbidden);
+  }
+  const builder = require('../tools/build-standalone.js');
+  assert.equal(typeof builder.buildStandalone, 'function', 'build-standalone.js 必须导出 buildStandalone()');
+  assert.equal(typeof builder.STAMP, 'string', 'build-standalone.js 必须导出 STAMP');
+  const built = builder.buildStandalone();
+  assert.equal(typeof built, 'string', 'buildStandalone() 必须返回 HTML 字符串');
+  assert.equal(builder.buildStandalone(), built, 'buildStandalone() 必须确定性可复现（同输入同输出）');
+
+  // ② 逐字节同步：dino-game.html === buildStandalone()（防漂移；不一致提示重跑生成器）
+  const disk = fs.readFileSync(standalonePath);
+  const builtBuf = Buffer.from(built, 'utf8');
+  assert.equal(
+    builtBuf.equals(disk),
+    true,
+    'dino-game.html 与 buildStandalone() 输出不一致（当前 ' + disk.length + 'B / 生成 ' + builtBuf.length + 'B，md5 ' + require('node:crypto').createHash('md5').update(disk).digest('hex') + '）：请重跑 `node tools/build-standalone.js` 后提交'
+  );
+  const standalone = disk.toString('utf8');
+  assert.ok(disk.length <= 300 * 1024, 'dino-game.html 单文件必须 ≤300KiB：' + disk.length + 'B');
+  assert.ok(disk.length > 0);
+  // ① STAMP / title：生成物标记 + 页面标题
+  assert.ok(standalone.includes(builder.STAMP), 'dino-game.html 必须含 buildStandalone() 的 STAMP 注释');
+  assert.ok(standalone.includes('由 tools/build-standalone.js 从 index.html + styles/ + src/ 生成'), 'STAMP 文案必须说明生成来源');
+  assert.equal(standalone.indexOf(builder.STAMP) < standalone.indexOf('<html'), true, 'STAMP 必须位于 <html> 之前（<!DOCTYPE html> 后）');
+  assert.match(standalone, /<title>[^<]*恐龙翻翻乐[^<]*<\/title>/, 'dino-game.html 必须保留 <title>恐龙翻翻乐…</title>');
+
+  // ③ 单文件自包含：无外部 link / script src / styles//src//assets/ 运行时引用
+  assert.equal(/<link\b/i.test(standalone), false, '单文件版不得含 <link>（CSS 必须已内联）');
+  assert.equal(/<script\b[^>]*\bsrc=/i.test(standalone), false, '单文件版不得含 <script src=>（JS 必须已内联）');
+  assert.equal(/<img\b[^>]*\bsrc="assets\//i.test(standalone), false, '单文件版不得以 <img src="assets/…"> 加载素材');
+  assert.equal(/href="styles\//.test(standalone), false, '单文件版不得含 href="styles/…"');
+  assert.equal(/src="src\//.test(standalone), false, '单文件版不得含 src="src/…"');
+  assert.equal(/src="assets\//.test(standalone), false, '单文件版不得含 src="assets/…"');
+  // 仅启动错误提示文案允许出现「src/ 与 styles/ 目录完整」文字（非运行时引用）；其余不得出现 styles//src//assets/
+  assert.ok(standalone.includes('请确认 src/ 与 styles/ 目录完整'), '启动错误提示文案应保留（仅文本，非资源引用）');
+  // 去注释（STAMP/HTML/JS/CSS 注释）与启动错误提示文案后，不得再有 styles//src//assets/ 引用
+  const withoutCommentsAndHint = standalone
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1')
+    .replace(/<p class="boot-error__hint">[\s\S]*?<\/p>/g, '');
+  assert.equal(withoutCommentsAndHint.includes('styles/'), false, '去注释与启动错误提示文案后，单文件版不得含 styles/ 引用');
+  assert.equal(withoutCommentsAndHint.includes('src/'), false, '去注释与启动错误提示文案后，单文件版不得含 src/ 引用');
+  assert.equal(withoutCommentsAndHint.includes('assets/'), false, '单文件版不得含 assets/ 引用（素材仅以 data URI 内联）');
+
+  // ③ 计数：真实 WebP data URI 恰 19（全部以 UklGR 开头=RIFF）；data-dino= 恰 2（菜单角角 + 图鉴空态）
+  const webpUris = standalone.match(/data:image\/webp;base64,UklGR/g) || [];
+  assert.equal(webpUris.length, 19, 'data:image/webp;base64,UklGR（真实内联 WebP URI）必须恰 19 处，实际 ' + webpUris.length);
+  const fullUris = standalone.match(/data:image\/webp;base64,[A-Za-z0-9+/=]{100,}/g) || [];
+  assert.equal(fullUris.length, 19, '完整 base64 data URI 必须恰 19 条，实际 ' + fullUris.length);
+  const prefixCount = (standalone.match(/data:image\/webp;base64/g) || []).length;
+  assert.ok(prefixCount === 19 || prefixCount === 20, 'data:image/webp;base64 前缀应 19（或 20：glyph-view 注释另含 1 处文字提及，非 URI），实际 ' + prefixCount);
+  assert.equal((standalone.match(/data-dino=/g) || []).length, 2, 'data-dino= 必须恰 2 处（菜单 .title__mascot + 图鉴 .dex-empty__art）');
+  assert.ok(standalone.includes('class="title__mascot" data-dino="mascot-jiao"'), '单文件版应保留菜单角角 <img data-dino="mascot-jiao">');
+  assert.ok(standalone.includes('class="dex-empty__art" data-dino="mascot-jiao"'), '单文件版应保留图鉴空态 <img data-dino="mascot-jiao">');
+
+  // ③ v5 翻牌修复标记（0.14 侧立切换 + @supports not 回退 + reduced-motion）
+  assert.ok(standalone.includes('.card.is-face-up .card__face--back { visibility: hidden'), '单文件版必须含 v5 标记：is-face-up .card__face--back { visibility: hidden }（牌背隐藏防残留）');
+  assert.ok(standalone.includes('calc(var(--dur-flip) * 0.14)'), '单文件版必须含 v5 标记：calc(var(--dur-flip) * 0.14)（77°→105° 切换）');
+  assert.equal((standalone.match(/calc\(var\(--dur-flip\) \* 0\.14\)/g) || []).length, 2, '0.14 过渡应 2 处（transition + -webkit-transition）');
+  assert.ok(standalone.includes('visibility: visible; transition: opacity var(--dur-fast) linear'), '单文件版必须含 V5-02 回退标记：visibility: visible; transition: opacity var(--dur-fast) linear');
+  assert.ok(standalone.includes('@supports not (transform-style: preserve-3d)'), '单文件版必须含 @supports not 回退块');
+  assert.ok(standalone.includes('@media (prefers-reduced-motion: reduce)'), '单文件版必须含 reduced-motion 块');
+  assert.ok(standalone.includes('.card__face { transition: none; }'), '单文件版 reduced-motion 必须含 .card__face { transition: none; }');
+  assert.equal(/<use\b|<symbol\b|<image\b/i.test(standalone), false, '单文件版不得回退到 sprite/<use>/<image>');
+
+  // ⑤ repo 全仓扫描（index.html + src/**/*.js + styles）不受根 dino-game.html 影响：
+  //    根单文件为生成物，不在 index/src/styles 扫描面；repo.test 仍仅扫 index+src+styles（本次未改 repo.test，8/8 通过）。
+  assert.equal(fs.existsSync(path.join(ROOT, 'index.html')), true, 'index.html 仍为源入口（repo 扫描面）');
+  assert.equal(standalone.includes('src/dino-assets.js'), false, '单文件版不得保留 src/dino-assets.js 运行时引用（已内联）');
+});

@@ -1,5 +1,66 @@
 # 自动化测试运行报告（TEST-REPORT）
 
+## v6 单文件手机版（`dino-game.html` 同步护栏）· 2026-12-23
+
+| 项目 | 内容 |
+|---|---|
+| 任务 | v6 单文件手机版 · 静态/同步护栏（test-engineer） |
+| 分支/基线 | `feat/dino-theme`（main）；实现 **`fd9f359`** `feat(mobile): add single-file dino-game.html (v5b flip fix + inline assets) + deterministic builder; README mobile/offline guide`（`dino-game.html`、`tools/build-standalone.js`、`README.md`；未改 tests/ 已核）；测试提交 `test(mobile): guard single-file standalone sync + v5 markers`（HEAD） |
+| 环境 | Node.js v26.13.0；仓库根 `/home/l/文档/deepseek-harness/default-workspace` |
+| 命令 | `node --test tests/` |
+| 结果 | **tests 223 / pass 223 / fail 0 / cancelled 0 / skipped 0 / todo 0**，退出码 **0**；干净副本（`git archive HEAD`，含 `dino-game.html`+`tools/`+`assets/dino`+`src/dino-assets.js`、无 `docs/`/`reviews/`）同 **223/223、exit 0** |
+| 首屏 | **不变：293,782 B = 286.90 KiB ≤ 300 KiB**（余量 13,418 B；index 14,240 + CSS 27,235 + 23 scripts 252,307）；**standalone 单独：293,246 B = 286.37 KiB ≤ 300 KiB**（不计入首屏预算）；md5 `7b6e6b26a4307f7c2e3e0585df134f09` |
+| 统计 | 用例 **223** / 20 用例文件 + 5 helpers / `[L] 72` / `[M] 17`（wiring 14→15；+1 同步护栏；不新增 AC；M8 N/A 不变） |
+| 约束 | 无 DOM/真实 sleep/网络；行为测试零改动；`repo.test` 8/8 不变（根单文件不在 index+src 扫描面） |
+
+### 运行证据
+
+```text
+$ node --test tests/
+ℹ tests 223
+ℹ pass 223
+ℹ fail 0
+$ echo $?
+0
+```
+
+- 逐文件用例数（合计 223）：cards 8、catalog 13、config 8、dex 14、events 11、game-seams 11、leaderboard 14、meta-coverage 11、related-deck 8、render-model 21、render-model-dino 18、repo 8、scoring 7、settings 8、stars 6、state-machine 17、storage-redirect 10、theme-copy 6、timer 9、**wiring 15**；测试文件 20 + helpers 5；AC-COVERAGE 统计 `用例数 223 / 20 个用例文件 + 5 个 helpers / [L] AC 72 / [M] AC 17`。
+
+### 背景与修复（Lead 生产 `fd9f359`）
+
+- **用户实情**：他手机测的是 21:36 通过微信发过去的旧单文件 `dino-game.html`（v4 快照，**无 v5 翻牌修复**）→ 看到牌背残留；GitHub Pages 上的 v5b 正常（此前 v5 修复本身有效）。
+- **Lead 更新**：① 根 `dino-game.html` 更新为 v5b 单文件离线手机版（0.14 visibility 切换 + `@supports not` 回退 + 全部 CSS/JS/19 张 WebP data URI 内联，**293,246B**，md5 `7b6e6b26a4307f7c2e3e0585df134f09`；随 Pages 提供 `…/dino-game.html`）；② `tools/build-standalone.js`（CJS 可选生成器：`buildStandalone()` 从 `index.html` + `styles/*.css` + `src/*.js` 确定性生成、固定 STAMP 注释、剥离 CSS `?v=`；`node tools/build-standalone.js` 写根）；③ 副本 `reviews/dino/standalone/dino-game.html`、`/home/l/桌面/dino-game.html`（微信发送用；不入仓）；④ README「方式四：单文件手机版」+ 目录树/说明。
+- **口径**：首屏预算与实测**不变**（293,782B=286.90KiB；standalone 不计入首屏）；standalone 单独 ≤300KiB（实测 293,246B）。`reviews/`、桌面副本、`翻卡.html` 不入仓/不参与测试。
+
+### v6 测试变更（仅 `tests/**`；+1 同步护栏；行为测试零改动）
+
+- `wiring.test.js`（14→15；新 test 映射到 TH-10/REG-05，`[L] 72/[M] 17` 不变）：
+  `TH-10/REG-05 v6 单文件手机版同步护栏`：
+  1. **存在性**：根 `dino-game.html` 与 `tools/build-standalone.js` 必须存在；
+  2. **逐字节同步**：`require('../tools/build-standalone.js').buildStandalone()` 两次调用确定性一致，且与 `dino-game.html` **逐字节相等**（不一致报当前/生成字节与 md5，并提示「重跑 `node tools/build-standalone.js`」）；`≤300KiB`；含 `STAMP`、STAMP 位于 `<html>` 前、`<title>恐龙翻翻乐…</title>`；
+  3. **自包含**：无 `<link>`、无 `<script src=>`、无 `<img src="assets/…">`、无 `href="styles/…"`/`src="src/…"`/`src="assets/…"`；去注释与启动错误提示文案（仅文本「请确认 src/ 与 styles/ 目录完整」）后无 `styles/`、`src/`、`assets/` 引用；去注释后无 `src/dino-assets.js` 残留；无 `<use>/<symbol>/<image>`；`data:image/webp;base64,UklGR`（真实 WebP URI）**恰 19**、完整 data URI **恰 19**、`data:image/webp;base64` 前缀 19 或 20（20 = 19 URI + `glyph-view.js` 注释 1 处文字提及，非 URI）；`data-dino=` **恰 2**（`.title__mascot` + `.dex-empty__art` 各 `mascot-jiao`）；v5 标记：`is-face-up .card__face--back { visibility: hidden`、`calc(var(--dur-flip) * 0.14)` 恰 2 处、`visibility: visible; transition: opacity var(--dur-fast) linear`、`@supports not (transform-style: preserve-3d)`、`@media (prefers-reduced-motion: reduce)`、`.card__face { transition: none; }`；
+  4. **生成器安全**：`tools/build-standalone.js` 仅 `require('fs')`/`require('path')`；无 `eval(`/`new Function`/`innerHTML`/`fetch(`/`XMLHttpRequest`/`import(`/`child_process`/`exec(`/`spawn(`/`http(s)://`/`type="module"`；导出 `buildStandalone` + `STAMP`；
+  5. **repo 扫描面**：`index.html` 仍为源入口；根 `dino-game.html`（生成物）不在 `repo.test` 的 index+src+styles 扫描面 → repo 8/8 无需改动（已确认）。
+- `AC-COVERAGE.md`：TH-10 行加 v6 关键用例、REG-05 行扩为含 v6 生成器安全/同步/扫描面；§5 增 v6 登记；统计 222→223；`[L] 72/[M] 17`、M8 N/A 不变。
+- `repo.test.js`/`meta-coverage.test.js`：无需改动（repo 8/8；meta 统计随 AC 223 通过）。
+- 行为测试零改动；`assets/dino` 19 WebP 84,504B、`src/dino-assets.js` 114,403B、首屏 293,782B 校验不变。
+
+### 验证
+
+- **本机**：`node --test tests/` = **223/223、fail 0、exit 0**（`fd9f359` 工作树 + 本测试提交）。
+- **干净副本**：`git archive HEAD | tar -x -C /tmp/mm-clean-v6 && cd /tmp/mm-clean-v6 && node --test tests/` → **223/223、exit 0**；归档含 `dino-game.html`（293,246B，md5 `7b6e6b26a4307f7c2e3e0585df134f09`，与根一致）、`tools/build-standalone.js`、`assets/dino` 19 WebP（84,504B）、`src/dino-assets.js`（114,403B）；无 `docs/`/`reviews/`/`翻卡.html`。
+- **standalone `file://` 直载验证**（Chrome headless，干净归档 `/tmp/mm-clean-v6/dino-game.html`，无服务器/无相对资源）：`MM.DinoAssets` 19 键；菜单角角/图鉴空态 img 注入 data URI 且 144×144；点击开始后 `.glyph__img` 全部 144×144、0 坏图；`use/symbol/image`=0；无 JS error；单文件含 v5 `visibility` 0.14 切换 + `@supports not` 回退 CSS。
+- **首屏/行数**：首屏不变 293,782B=286.90KiB（余量 13,418B）；standalone 293,246B ≤300KiB；render.js 499、index 238、dino-assets 40（均 ≤500）。
+- **失败归因**：新护栏首跑 1 红为检测口径——`styles/`/`src/` 文本出现在 STAMP 注释、启动错误提示文案、JS 注释（非运行时引用）→ 改为「去注释 + 去启动提示文案」后断言；随后 15/15、全量 223/223；**实现侧零缺陷**（md5/字节与 Lead 一致）。
+- **备注**：`data:image/webp;base64` 前缀总出现 20 次 = 19 条真实 URI + `glyph-view.js` 注释 1 处文字提及；按 Lead 口径断言 `data:image/webp;base64,UklGR` 恰 19 与完整 URI 恰 19。
+
+### README / 待办
+
+- README 由 Lead 更新为 223/单文件手机版说明（方式四、目录树、`dino-game.html`/`tools/build-standalone.js`）；`TH-09 README 同步` 沿用保留关键词（`内联 WebP`/`data URI`/`图片`/`DSH`/`300 KiB` 等）仍绿；如需加单文件关键词（`dino-game.html`/`单文件`/`离线`）可再补（不新增 AC）。
+- 单文件手机版真机验证由用户/Lead 执行（微信发送 `/home/l/桌面/dino-game.html`）；`reviews/dino/standalone/` 为副本归档（不入仓）。
+
+---
+
 ## v5 手机翻牌修复（牌背图案残留：正反面 visibility 硬切换）· 2026-12-23
 
 | 项目 | 内容 |
