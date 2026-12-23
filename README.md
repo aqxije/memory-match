@@ -7,7 +7,7 @@
 - **在线试玩（GitHub Pages）**：<https://aqxije.github.io/memory-match/> —— 手机/平板/电脑浏览器直接打开；也可双击 `index.html`（`file://`）离线游玩，或用任意静态服务器打开
 - 主题：恐龙（森林绿 / 火山橙 / 沙土黄 / 蛋壳米白），主名《恐龙翻翻乐》，副标「翻开恐龙蛋，记住它在哪里」
 
-> 本版交付：**恐龙主题换皮 + 经典配对 + 恐龙图鉴（M1）+ 关联配对「恐龙找蛋」（M3，D1–D3）**；**v3 美术**：18 只恐龙与吉祥物「角角」使用真 3D 渲染素材（用户提供的 17 张自然配色概念稿 + 参考图三角龙 → 144px WebP）；**v4 兼容性修复**：素材改为**内联 WebP data URI + `<img>`**（`assets/dino/*.webp` → `src/dino-assets.js`；去掉 SVG sprite/`<use>`），**DSH HTML 预览器（blob/沙箱 iframe）、手机浏览器、电脑浏览器、`file://` 与本地 HTTP 均可正常显示**；主菜单标题旁角角 64px、图鉴恐龙图 64px；首屏预算修订为 **300 KiB**（实测 ≈285.9 KiB）。每日挑战「今日挑战」（M8）为套餐 A 的可选尾项，**本版未交付**（不出现入口、不建 `daily.js`、不使用 `mm.v1.daily`；后续版本可追加）。
+> 本版交付：**恐龙主题换皮 + 经典配对 + 恐龙图鉴（M1）+ 关联配对「恐龙找蛋」（M3，D1–D3）**；**v3 美术**：18 只恐龙与吉祥物「角角」使用真 3D 渲染素材（用户提供的 17 张自然配色概念稿 + 参考图三角龙 → 144px WebP）；**v4 兼容性修复**：素材改为**内联 WebP data URI + `<img>`**（`assets/dino/*.webp` → `src/dino-assets.js`；去掉 SVG sprite/`<use>`），**DSH HTML 预览器（blob/沙箱 iframe）、手机浏览器、电脑浏览器、`file://` 与本地 HTTP 均可正常显示**；主菜单标题旁角角 64px、图鉴恐龙图 64px；首屏预算修订为 **300 KiB**（实测 ≈286.6 KiB）；**v5 手机翻牌修复**：移动端 WebKit 3D 翻牌偶发牌背图案残留 → 翻到约 90° 侧立时用 `visibility` 硬切换正反面（任一时刻只渲染一个面）+ `-webkit-perspective`/`-webkit-transform-style`/`-webkit-backface-visibility` 前缀 + 减弱动效适配；4 个 CSS 链接带 `?v=20261223` 防缓存。每日挑战「今日挑战」（M8）为套餐 A 的可选尾项，**本版未交付**（不出现入口、不建 `daily.js`、不使用 `mm.v1.daily`；后续版本可追加）。
 
 ---
 
@@ -216,7 +216,7 @@ python3 -m http.server 8000
 node --test tests/
 ```
 
-- 当前结果：**221 条用例 / 20 个用例文件 + 5 个 helpers，全部通过（exit 0）**；在无 `docs/`、无 `reviews/` 的干净副本上同样 221/221 通过（见 `tests/TEST-REPORT.md` 与 `tests/AC-COVERAGE.md`；Phase 1 时 175 条、Phase 2 时 211 条、fix2 时 216 条、v3 时 219 条、v4 收尾 221 条含 2 条 glyph-view 假 DOM 行为用例）。
+- 当前结果：**222 条用例 / 20 个用例文件 + 5 个 helpers，全部通过（exit 0）**；在无 `docs/`、无 `reviews/` 的干净副本上同样 222/222 通过（见 `tests/TEST-REPORT.md` 与 `tests/AC-COVERAGE.md`；Phase 1 时 175 条、Phase 2 时 211 条、fix2 时 216 条、v3 时 219 条、v4 收尾 221 条、v5 翻牌护栏 222 条）。
 - 测试只针对纯逻辑核心、纯视图模型与工程约束（无 DOM、无真实 sleep、无网络），通过注入假时钟 / 固定种子 RNG / fake storage 精确断言：
   - 经典回归（状态机/翻牌/判定锁/计分/星级/排行榜/暂停/重开/切后台）与行为断言零放宽
   - 符号目录与内容表（18 物种/28 面/24 池/10 对/M3 抽取与 RangeError/未知兜底）
@@ -224,7 +224,7 @@ node --test tests/
   - 关联配对（牌组、判定、独立榜隔离、模式宿主、D4 限制、提示/文案纯函数）
   - （每日挑战 M8 未交付，故无 daily 测试；M8 专属的 `createRng`/`initialDifficulty` 接缝不保留）
   - 视图模型（glyph/aria/HUD 模式前缀/图鉴 VM/提示 VM/`resolveModal` 三态/文案函数）
-  - 工程/主题静态检查（脚本序↔boot 断言（含 `DinoAssets`）、内联数据 URI↔`assets/dino` 源文件逐字节一致、WebP/144×144/alpha/总量、内联图片字形/菜单角角/图鉴空态 `<img>`、glyph-view 假 DOM 行为（图片/缺图兜底 `?`/emoji/幂等）、体积/行数（含内联素材）、`STORAGE_KEYS` 两键、安全扫描、负向词范围）
+  - 工程/主题静态检查（脚本序↔boot 断言（含 `DinoAssets`）、内联数据 URI↔`assets/dino` 源文件逐字节一致、WebP/144×144/alpha/总量、内联图片字形/菜单角角/图鉴空态 `<img>`、glyph-view 假 DOM 行为（图片/缺图兜底 `?`/emoji/幂等）、**3D 翻牌正反面 visibility 切换/`-webkit-*` 前缀/reduced-motion/`?v=` 缓存破坏静态护栏**、体积/行数（含内联素材）、`STORAGE_KEYS` 两键、安全扫描、负向词范围）
 - 浏览器人工核验清单与证据归档见本地 `docs/arch/dino-verification.md` / `reviews/`（不随精简仓库上传）。
 - 测试辅助工具：`tests/helpers/`（fake-clock、fake-storage、seeded-rng、recorder、harness）。
 
@@ -283,8 +283,8 @@ README.md                  本文件
 - **可测试性**：时钟、随机源、存储、墙钟全部依赖注入（`timer / rng / storage / wallNow / deckFactory / mode`），因此逻辑层可在 Node 无 DOM 环境下断言。
 - **模式宿主**：`main.js` 按模式装配游戏实例（classic / assoc）：经典实例不包装存储；关联实例的 storage shim 仅把 `mm.v1.leaderboard` 重定向到 `mm.v1.leaderboard.assoc`（`mm.v1.settings` 共享）。模式不是状态机维度：`snapshot.mode` 为只读字段，事件/状态机语义与经典一致。M8 专属的 `createRng` / `initialDifficulty` 接缝与每日文案/VM 本版不保留（后续追加每日挑战时按设计再加回）。
 - **性能**：渲染层零定时器（HUD 由逻辑层 `tick` 事件驱动）；动画只使用 `transform` / `opacity`；粒子单次 ≤12、同时存活 ≤120、结束自动移除；事件委托不重绑；模式切换重建实例并取消旧订阅。
-- **视觉与响应式**：卡片 3D 翻转由块级 `.card__inner` 驱动；18 只恐龙 3D 素材在 44/53/64/96px 彩色与灰度下目检（对照 `reviews/dino/art-v3/24-3d-44-53-color-gray.png`；144px WebP 内联，含 alpha/柔影；3D 自然配色为已批准艺术折中——图形对比度代理 9/19 中位 <3:1，见已知限制 16）；布局统一由 `computeLayout` 计算（含棋盘 padding，360×640 与 320×568 无内部/页面横向滚动）；横屏/极矮视口（如 640×360）棋盘区域内部纵向滚动、HUD 与底部按钮固定、卡片保底 44px；关联配对提示层为绝对定位覆盖层，不参与布局；主菜单标题旁 3D 角角 64px（360×640 经典仍一屏）。
-- **体积预算（v4 修订）**：首屏口径 = `index.html` + `styles/*.css` + 全部 `<script src>`（图片已内联进 `src/dino-assets.js`，无外部素材请求）；预算 **≤300 KiB（307,200 B；Lead 2026-12-23 修订，原 260 KiB；因 DSH 预览/单页自包含必须内联 base64，+33% 编码开销）**——本版实测 **292,775 B ≈ 285.9 KiB**（index 14,192 + CSS 26,276 + JS 252,307，其中 `dino-assets.js` 114,403；余量 14,425 B）；素材源文件 19 张 84,504 B ≤86,000 B（解码后与内联 data 逐字节一致）；144px 是当前预算下对 3D 素材的折中（160px 源约 93.4KB（>86,000 上限，需同步调测试）→ 内联后首屏约 304.5KB=297.4KiB（仍可在 300KiB 内但余量仅 2.7KB））；后续任何新增须先精简或按 Lead 口径修订预算，不缩小统计口径；单文件 ≤500 行（`render.js` 499 行、`game.js` 479 行已接近上限；`index.html` 238 行；`dino-assets.js` 40 行）。
+- **视觉与响应式**：卡片 3D 翻转由块级 `.card__inner` 驱动；**翻牌分层（v5）**：`.card__inner` 保留 `preserve-3d` 旋转（`-webkit-` 前缀），同时在约 90° 侧立时（`--dur-flip` 的 18%）用 `visibility` 硬切换正反面（初始正面隐藏/背面可见；`.is-face-up` 后正面可见/背面隐藏），避免移动端 WebKit 上 `backface-visibility` 失效或正反面共面 z-fighting 把牌背裂纹/圆点残留到正面；`.card.is-matched` 的前面 0.8 透明也不会透出背面；`prefers-reduced-motion` 下取消 `visibility` 延迟，立即切换；18 只恐龙 3D 素材在 44/53/64/96px 彩色与灰度下目检（对照 `reviews/dino/art-v3/24-3d-44-53-color-gray.png`；144px WebP 内联，含 alpha/柔影；3D 自然配色为已批准艺术折中——图形对比度代理 9/19 中位 <3:1，见已知限制 16）；布局统一由 `computeLayout` 计算（含棋盘 padding，360×640 与 320×568 无内部/页面横向滚动）；横屏/极矮视口（如 640×360）棋盘区域内部纵向滚动、HUD 与底部按钮固定、卡片保底 44px；关联配对提示层为绝对定位覆盖层，不参与布局；主菜单标题旁 3D 角角 64px（360×640 经典仍一屏）。
+- **体积预算（v4 修订）**：首屏口径 = `index.html` + `styles/*.css` + 全部 `<script src>`（图片已内联进 `src/dino-assets.js`，无外部素材请求）；预算 **≤300 KiB（307,200 B；Lead 2026-12-23 修订，原 260 KiB；因 DSH 预览/单页自包含必须内联 base64，+33% 编码开销）**——本版实测 **293,498 B ≈ 286.6 KiB**（index 14,236 + CSS 26,955 + JS 252,307，其中 `dino-assets.js` 114,403；余量 13,702 B）；素材源文件 19 张 84,504 B ≤86,000 B（解码后与内联 data 逐字节一致）；144px 是当前预算下对 3D 素材的折中（160px 源约 93.4KB（>86,000 上限，需同步调测试）→ 内联后首屏约 304.5KB=297.4KiB（仍可在 300KiB 内但余量仅 2.7KB））；后续任何新增须先精简或按 Lead 口径修订预算，不缩小统计口径；单文件 ≤500 行（`render.js` 499 行、`game.js` 479 行已接近上限；`index.html` 238 行；`dino-assets.js` 40 行）。
 - **内容审校**：18 条恐龙名称/食性/年代/趣闻按 SPEC 冻结表，由产品出稿、评审复核；配色标注「艺术化、非科学复原」；不使用电影桥段（如双脊龙喷毒、迅猛龙开门等）。
 - **代码规模**：v1 约 2953 行；v2 因主题图标/图鉴/关联与测试扩展而增加，v3 以 19 张本地 WebP（84KB）替换内联 SVG，v4 进一步把素材内联进 `src/dino-assets.js`（运行时自包含、兼容 DSH 预览/手机/电脑）；单文件均 ≤500 行、零依赖、模块化分层（v1 自设「≤1200 行」约束已验收豁免，v2/v3/v4 以本说明为准）。
 
@@ -309,6 +309,7 @@ README.md                  本文件
 15. **代码体积/行数**：v2 较 v1 明显增大；v3 以 19 张本地 WebP（84KB）替换内联 SVG；v4 将素材内联进 `src/dino-assets.js`（运行时零图片请求、自包含，兼容 DSH 预览/手机/电脑）；单文件 ≤500 行、零依赖；首屏体积目标与实测值见「技术说明」。
 16. **3D 素材说明**：17 只为用户提供的自然配色 3D 概念稿、三角龙/角角为参考图（亮绿+橙斑）；`assets/dino/*.webp` 144px、含透明底与柔影、共 84,504B（≤86,000B），内联 base64 后 `src/dino-assets.js` 约 114KB。144px 在 96px 牌面 + 2× 高分屏上略软（为 300 KiB 内联预算的折中；160px 实测源约 93.4KB 超 86,000 上限、内联首屏约 297.4KiB，未采用）；三角龙/角角亮绿与 17 只自然配色并存。管线默认即 144px（`SIZE=144 QUALITY=64 CAP=4300`；重跑可复现 84,504B / 最大 5,498B，并重写 `src/dino-assets.js`）；角角用负外边距让 360×640 保持一屏；替换素材须保留四周透明留白（现素材顶部留白吸收负边距，320/640×360 下顶部约 2px 贴边/轻裁、画面不显著；360×640 无裁切）。若要统一三角龙配色，可补一张自然配色 `triceratops.png` 到 `docs/art/reference/v3/` 后重跑 `docs/art/tools/prepare_3d_sprites.py`（会同时更新 `src/dino-assets.js`）。图鉴解锁槽位 art 64px、锁定槽位 44px（行高随内容略不同）。**图形对比度豁免（Lead 2026-12-23，评审 V3-01）**：3D 自然配色插画不按「图形中位对比 ≥3:1」代理口径判定；44/53/64/96px 彩色+灰度对照可辨（`reviews/dino/art-v3/24-3d-44-53-color-gray.png`），牌面带中文名、图鉴带名称/趣闻；代理数据记录于 `reviews/dino/art-v3/contrast-proxy.json`（9/19 中位 2.22–2.88:1；浅色长颈/浅色组在 44px 灰度最弱，记录为风险）；文字、UI 控件与牌背仍按原对比度标准。
 17. **Safari / Firefox 真机未实测**（本项目在 Linux 上仅 Chrome headless 验证：file://、HTTP、手机/平板/桌面视口、触控模拟、DSH 预览模拟）；v4 已改用标准 `<img>` + data URI，兼容性显著优于 v3 的 `<use>`+`<image>`；恐龙图已加 `pointer-events:none` + `-webkit-touch-callout:none` 防长按弹出保存图片菜单（真机仍建议冒烟）；过旧浏览器（不支持 WebP）会显示空白恐龙图；Android/iOS 上的布局与音效差异以真机为准。
+18. **移动端 3D 翻牌残影（v5，用户手机反馈后修复）**：iOS Safari / Android WebView 上 `backface-visibility` 偶发失效或正反面共面 z-fighting，会把牌背裂纹/圆点残留到正面；v5 在翻到约 90° 侧立时用 `visibility` 硬切换正反面，并补 `-webkit-perspective`/`-webkit-transform-style`/`-webkit-backface-visibility` 前缀（Chrome 时间线实测：约 30ms 背面可见 → 约 60ms 正面可见，任一时刻仅一个面渲染；matched/回翻/重置/减弱动效正常）。**真机 WebKit 仍建议冒烟**：若你的手机仍见残影，请告知机型+浏览器（Safari/微信/Chrome 等）与出现时机（翻牌中/翻完/配对后），我再针对性处理；CSS 链接已带 `?v=20261223` 防缓存，重新打开页面即取新样式。
 
 ---
 

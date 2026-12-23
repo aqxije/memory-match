@@ -68,21 +68,26 @@
   position: relative; min-width: 0; padding: 0; overflow: hidden;
   background: none; border: 0; border-radius: var(--radius-card); cursor: pointer;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-  perspective: 800px;
+  perspective: 800px; -webkit-perspective: 800px;
 }
 .card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.9); }
 .card__inner {
   /* span 默认 display:inline，宽高/百分比高度会失效（视觉 blocker T15）；必须 block 化 */
   display: block;
   position: relative; width: 100%; height: 100%;
-  transform-style: preserve-3d;
+  transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
   transition: transform var(--dur-flip) var(--ease-flip);
+  -webkit-transition: -webkit-transform var(--dur-flip) var(--ease-flip);
 }
 .card.is-face-up .card__inner { transform: rotateY(180deg); }
 .card__face {
   position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden;
   border-radius: var(--radius-card);
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  /* 移动端 WebKit 的 3D 翻转偶发 backface 失效/共面 z-fighting（反面花纹残留）：
+     翻到一半（卡片侧立时）用 visibility 直接切换正反面，任一时刻只有一个面参与渲染 */
+  transition: visibility 0s linear calc(var(--dur-flip) * 0.18);
+  -webkit-transition: visibility 0s linear calc(var(--dur-flip) * 0.18);
 }
 .card__face--back {
   /* 蛋壳 B · 薄荷裂纹蛋（门禁选定）：深色「?」对主底 9.46:1 / 渐次底 8.47:1（≥4.5:1） */
@@ -107,7 +112,10 @@
 .card__face--front {
   transform: rotateY(180deg); background: var(--surface); box-shadow: var(--shadow-card);
   grid-template-rows: 1fr auto; padding: 1px;
+  visibility: hidden;
 }
+.card.is-face-up .card__face--front { visibility: visible; }
+.card.is-face-up .card__face--back { visibility: hidden; }
 .card__symbol {
   display: flex; align-items: center; justify-content: center;
   width: 100%; height: 100%; min-height: 0;

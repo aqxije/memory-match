@@ -51,6 +51,7 @@
 /* 减少动效：关闭粒子/抖动/缩放/星星弹出，翻牌即时，功能与计时不变（AC-45） */
 @media (prefers-reduced-motion: reduce) {
   .card__inner { transition: none; }
+  .card__face { transition: none; }
   .card.is-shake,
   .card.is-matched,
   .star.is-on,
