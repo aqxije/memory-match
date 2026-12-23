@@ -839,3 +839,76 @@ test('SYM-03/TH-03 glyph-view 兜底与 emoji 行为（假 DOM）：缺资产（
     unloadGlyphView();
   }
 });
+
+test('TH-06/TH-07/TH-08 3D 翻牌正反面 visibility 硬切换静态护栏（手机 WebKit 牌背残留）：.card -webkit-perspective、.card__inner -webkit-transform-style/-webkit-transition、.card__face backface-visibility hidden + visibility 0s linear 0.18、front 初始 hidden / is-face-up front visible / back hidden；motion reduced-motion .card__face transition:none；index 4 CSS link 均带 ?v= 缓存破坏', function () {
+  function stripCssComments(src) { return src.replace(/\/\*[\s\S]*?\*\//g, ''); }
+  const cssC = stripCssComments(fs.readFileSync(path.join(ROOT, 'styles', 'components.css'), 'utf8'));
+  const cssM = stripCssComments(fs.readFileSync(path.join(ROOT, 'styles', 'motion.css'), 'utf8'));
+  const block = function (css, selectorRe) {
+    const m = css.match(new RegExp(selectorRe.source + '\\s*\\{[^}]*\\}', 'm'));
+    return m ? m[0] : null;
+  };
+
+  // ① .card：WebKit 透视前缀（移动端 WebKit 3D 翻转稳定）
+  const card = block(cssC, /\.card(?![-\w])/);
+  assert.ok(card, 'components.css 必须定义 .card');
+  assert.match(card, /-webkit-perspective:\s*\d+px/, '.card 必须含 -webkit-perspective（WebKit 3D 透视前缀）');
+  assert.match(card, /(?:^|[;\s])perspective:\s*\d+px/, '.card 必须保留标准 perspective');
+
+  // ② .card__inner：-webkit-transform-style: preserve-3d 与 -webkit-transition（WebKit 3D 翻转）
+  const inner = block(cssC, /\.card__inner(?![-\w])/);
+  assert.ok(inner, 'components.css 必须定义 .card__inner');
+  assert.match(inner, /-webkit-transform-style:\s*preserve-3d/, '.card__inner 必须含 -webkit-transform-style: preserve-3d');
+  assert.match(inner, /(?:^|[;\s])transform-style:\s*preserve-3d/, '.card__inner 必须保留标准 transform-style: preserve-3d');
+  assert.match(inner, /-webkit-transition:\s*-webkit-transform\b/, '.card__inner 必须含 -webkit-transition（-webkit-transform 翻转）');
+
+  // ③ .card__face：backface 隐藏 + visibility 延迟过渡（翻到约 90° 侧立时硬切换正反面，避免共面 z-fighting/牌背残留）
+  const face = block(cssC, /\.card__face(?![-\w])/);
+  assert.ok(face, 'components.css 必须定义 .card__face');
+  assert.match(face, /(?:^|[;\s])backface-visibility:\s*hidden/, '.card__face 必须保留 backface-visibility: hidden');
+  assert.match(face, /-webkit-backface-visibility:\s*hidden/, '.card__face 必须含 -webkit-backface-visibility: hidden');
+  const visTrans = /transition:\s*visibility\s+0s\s+linear\s+calc\(\s*var\(--dur-flip\)\s*\*\s*0\.18\s*\)/;
+  assert.match(face, visTrans, '.card__face 必须含 visibility 过渡（0s linear calc(var(--dur-flip) * 0.18)）：翻到约 90° 时切换正反面');
+  assert.match(face, /-webkit-transition:\s*visibility\s+0s\s+linear\s+calc\(\s*var\(--dur-flip\)\s*\*\s*0\.18\s*\)/, '.card__face 必须含 -webkit-transition 的 visibility 过渡（WebKit）');
+
+  // ④ 可见性硬切换：初始只显示背面；face-up 只显示正面（任一时刻仅一个面参与渲染）
+  const front = block(cssC, /\.card__face--front/);
+  assert.ok(front, 'components.css 必须定义 .card__face--front');
+  assert.match(front, /visibility:\s*hidden/, '.card__face--front 初始必须 visibility: hidden（未翻开时不渲染正面）');
+  assert.equal(/visibility:\s*visible/.test(front), false, '.card__face--front 初始规则不得含 visibility: visible');
+  const frontUp = block(cssC, /\.card\.is-face-up\s+\.card__face--front/);
+  assert.ok(frontUp, 'components.css 必须定义 .card.is-face-up .card__face--front');
+  assert.match(frontUp, /visibility:\s*visible/, '.card.is-face-up .card__face--front 必须 visibility: visible（翻开后显示正面）');
+  const backUp = block(cssC, /\.card\.is-face-up\s+\.card__face--back/);
+  assert.ok(backUp, 'components.css 必须定义 .card.is-face-up .card__face--back');
+  assert.match(backUp, /visibility:\s*hidden/, '.card.is-face-up .card__face--back 必须 visibility: hidden（翻开后不再渲染背面花纹 → 防残留）');
+  // 背面初始不得隐藏（未翻开时可见）；正面翻转由 .card.is-face-up .card__inner rotateY(180deg) 驱动
+  const back = block(cssC, /\.card__face--back(?![-\w])/);
+  assert.ok(back, 'components.css 必须定义 .card__face--back');
+  assert.equal(/visibility:\s*hidden/.test(back), false, '.card__face--back 初始不得 visibility: hidden（未翻开时应显示牌背）');
+  assert.ok(/\.card\.is-face-up\s+\.card__inner\s*\{[^}]*rotateY\(180deg\)/.test(cssC), '.card.is-face-up .card__inner 必须 rotateY(180deg)');
+
+  // ⑤ reduced-motion：.card__face 过渡关闭（避免 126ms 延迟；翻牌即时、无残留）
+  const rmIdx = cssM.indexOf('@media (prefers-reduced-motion: reduce)');
+  assert.ok(rmIdx !== -1, 'motion.css 必须含 @media (prefers-reduced-motion: reduce)');
+  const reduced = cssM.slice(rmIdx);
+  assert.match(reduced, /\.card__face\s*\{\s*transition:\s*none;?\s*\}/, 'reduced-motion 下 .card__face 必须 transition: none（避免 126ms visibility 延迟）');
+  assert.match(reduced, /\.card__inner\s*\{\s*transition:\s*none;?\s*\}/, 'reduced-motion 下 .card__inner 必须保持 transition: none');
+
+  // ⑥ index 4 个 CSS link 均带 ?v= 缓存破坏（GitHub Pages max-age=600）；版本一致
+  const links = [];
+  const linkRe = /<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g;
+  let lm;
+  while ((lm = linkRe.exec(HTML)) !== null) links.push(lm[1]);
+  assert.equal(links.length, 4, 'index 必须恰 4 个 CSS <link rel="stylesheet">，实际 ' + links.length + '：' + links.join(', '));
+  const expectedCss = ['tokens', 'layout', 'components', 'motion'];
+  links.forEach(function (href, i) {
+    assert.match(href, new RegExp('^styles/' + expectedCss[i] + '\\.css\\?v=\\d{8}$'), 'CSS link 必须为 styles/' + expectedCss[i] + '.css?v=YYYYMMDD：' + href);
+  });
+  const versions = links.map(function (href) { return href.match(/\?v=(\d{8})$/)[1]; });
+  assert.equal(new Set(versions).size, 1, '4 个 CSS link 必须使用同一缓存破坏版本号：' + versions.join(', '));
+  assert.equal(versions[0], '20261223', 'v5 手机翻牌修复缓存破坏版本应为 20261223，实际 ' + versions[0]);
+  // 脚本不加 ?v=（脚本由自身/构建管理；保持现状）
+  const cssLinksWithoutV = links.filter(function (href) { return !/\?v=\d{8}$/.test(href); });
+  assert.deepEqual(cssLinksWithoutV, [], '所有 CSS link 必须带 ?v= 缓存破坏：' + cssLinksWithoutV.join(', '));
+});

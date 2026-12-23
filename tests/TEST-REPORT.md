@@ -1,5 +1,63 @@
 # 自动化测试运行报告（TEST-REPORT）
 
+## v5 手机翻牌修复（牌背图案残留：正反面 visibility 硬切换）· 2026-12-23
+
+| 项目 | 内容 |
+|---|---|
+| 任务 | v5 手机翻牌兼容修复 · 静态 CSS 护栏（test-engineer） |
+| 分支/基线 | `feat/dino-theme`；实现 **`cf21595`** `fix(mobile): eliminate card-back bleed on 3D flip — swap face visibility at edge-on, add webkit 3D prefixes, cache-bust CSS (?v=20261223)`（`styles/components.css`、`styles/motion.css`、`index.html`；未改 tests/ 已核）；测试提交 `test(mobile): guard 3D flip face-visibility swap CSS`；README 由 Lead 同步（v5 说明/字节） |
+| 环境 | Node.js v26.13.0；仓库根 `/home/l/文档/deepseek-harness/default-workspace` |
+| 命令 | `node --test tests/` |
+| 结果 | **tests 222 / pass 222 / fail 0 / cancelled 0 / skipped 0 / todo 0**，退出码 **0**；干净副本（`git archive HEAD`，含 `assets/dino` + `src/dino-assets.js`、无 `docs/`/`reviews/`）同 **222/222、exit 0** |
+| 首屏 | **293,498 B = 286.62 KiB** ≤ **300 KiB（307,200 B）**，余量 **13,702 B**；构成：index 14,236 + CSS 26,955 + 23 scripts 252,307（`dino-assets.js` 114,403）；较 v4 终态 292,775B +723B（`?v=`×4 +44B、翻牌 CSS +679B） |
+| 统计 | 用例 **222** / 20 用例文件 + 5 helpers / `[L] 72` / `[M] 17`（wiring 13→14；+1 静态护栏；不新增 AC；M8 N/A 不变） |
+| 约束 | 无 DOM/真实 sleep/网络；行为测试零改动；`assets/dino` 19 WebP 84,504B ≤86,000B 校验不变 |
+
+### 运行证据
+
+```text
+$ node --test tests/
+ℹ tests 222
+ℹ pass 222
+ℹ fail 0
+$ echo $?
+0
+```
+
+- 逐文件用例数（合计 222）：cards 8、catalog 13、config 8、dex 14、events 11、game-seams 11、leaderboard 14、meta-coverage 11、related-deck 8、render-model 21、render-model-dino 18、repo 8、scoring 7、settings 8、stars 6、state-machine 17、storage-redirect 10、theme-copy 6、timer 9、**wiring 14**；测试文件 20 + helpers 5；AC-COVERAGE 统计 `用例数 222 / 20 个用例文件 + 5 个 helpers / [L] AC 72 / [M] AC 17`。
+
+### 根因与修复（Lead 生产）
+
+- **根因**：用户手机实测翻卡后牌背裂纹/圆点图案残留；移动端 WebKit 下 3D 翻牌 `backface-visibility` 偶发失效 / 正反面共面 z-fighting（`overflow:hidden` + `preserve-3d` 常见），导致背面花纹透出/残留。
+- **修复**：① `styles/components.css`：`.card` 增 `-webkit-perspective: 800px`；`.card__inner` 增 `-webkit-transform-style: preserve-3d` 与 `-webkit-transition: -webkit-transform …`；`.card__face` 保留 `backface-visibility: hidden`/`-webkit-backface-visibility: hidden`，增 `transition: visibility 0s linear calc(var(--dur-flip) * 0.18)`（+ `-webkit-transition`）；`.card__face--front { visibility: hidden }`；`.card.is-face-up .card__face--front { visibility: visible }`；`.card.is-face-up .card__face--back { visibility: hidden }` —— 翻到约 90° 侧立时硬切换正反面，任一时刻仅一个面参与渲染（Chrome 实测 ≈30ms 背面可见→≈62ms 正面可见，无空白/无残留；matched/mismatch 回翻/重置正常）；② `styles/motion.css`：`@media (prefers-reduced-motion: reduce)` 内加 `.card__face { transition: none; }`（避免 126ms 延迟）；③ `index.html`：4 个 CSS `<link>` 加 `?v=20261223` 缓存破坏（GitHub Pages `max-age=600`；`file://` 已实测可用；query 不计入文件字节）。
+
+### v5 测试变更（仅 `tests/**`；+1 静态护栏 [L]；行为测试零改动）
+
+- `wiring.test.js`（13→14）：新增 `TH-06/TH-07/TH-08 3D 翻牌正反面 visibility 硬切换静态护栏（手机 WebKit 牌背残留）…`（`[M]` TH-06/TH-07/TH-08 行加 [L] 静态证据；不新增 AC）：
+  - `.card` 块含 `-webkit-perspective: 800px` + 标准 `perspective`；`.card__inner` 块含 `-webkit-transform-style: preserve-3d` + 标准 `transform-style` + `-webkit-transition: -webkit-transform…`；
+  - `.card__face` 块含 `backface-visibility: hidden`/`-webkit-backface-visibility: hidden` + `transition: visibility 0s linear calc(var(--dur-flip) * 0.18)`（+ `-webkit-transition` 同款）；
+  - `.card__face--front` 初始 `visibility: hidden`（且不含 visible）；`.card.is-face-up .card__face--front` `visibility: visible`；`.card.is-face-up .card__face--back` `visibility: hidden`；`.card__face--back` 初始不得 hidden（未翻开显示牌背）；`.card.is-face-up .card__inner` 含 `rotateY(180deg)` 驱动翻面；
+  - `motion.css` `@media (prefers-reduced-motion: reduce)` 内 `.card__face { transition: none; }`（且 `.card__inner { transition: none; }` 保留）；断言在 media 块内而非普通规则；
+  - `index.html` 恰 4 个 CSS `<link rel="stylesheet">`：`styles/tokens|layout|components|motion.css?v=YYYYMMDD`、均为 `?v=20261223` 同版本、无缺 `?v=`。
+- `AC-COVERAGE.md`：TH-06/TH-07/TH-08 `[M]` 行补 v5 [L] 静态证据；§5 增 v5 登记；统计 221→222；`[L] 72/[M] 17`、M8 N/A 不变。
+- `repo.test.js`：**无需改动**——`styles/*.css?v=20261223` 以 `styles/` 本地相对前缀通过 href 白名单（index 仅 `#`/`styles/`/`src/`），8/8 通过；`?v=` 亦不触发外链/协议相对检查。`翻卡.html`（Lead 本机复现页）未提交、不入仓（tarball/clean 不含）。
+- 行为测试（cards/config/render-model/dex/catalog/state-machine/events/scoring/stars/leaderboard/settings/timer/theme-copy/game-seams/related-deck/storage-redirect）零改动；`assets/dino`/`dino-assets.js` 校验不变（v4 的 SYM-03/TH-10 仍绿，首屏 293,498B ≤300KiB）。
+
+### 验证
+
+- **本机**：`node --test tests/` = **222/222、fail 0、exit 0**（Lead v5 生产工作树 + 本测试提交）。
+- **干净副本**：`git archive HEAD | tar -x -C /tmp/mm-clean-v5 && cd /tmp/mm-clean-v5 && node --test tests/` → **222/222、exit 0**；归档含 `assets/dino` 19 WebP（84,504B）与 `src/dino-assets.js`（114,403B），无 `docs/`/`reviews/`/`翻卡.html`。
+- **DSH 预览模拟复跑**（干净归档；CSS/JS 全内联 → blob iframe + `sandbox="allow-scripts"` → Chrome headless）：`MM.DinoAssets` 19 键、mascot/dexArt 144×144、`.glyph__img` 全部 144×144、`use/symbol/image`=0、无 JS error；翻牌 `visibility` 硬切换 CSS 内联后仍生效。
+- **首屏/行数**：293,498B=286.62KiB（余量 13,702B）；render.js 499、index 238、dino-assets 40（均 ≤500）；assets 源文件 84,504B ≤86,000B。
+- **失败归因**：新护栏首跑 1 红为测试断言误写（把 `.card.is-face-up .card__inner` 的 `rotateY(180deg)` 断言误加进 `.card__inner` 块）→ 修正后 wiring 14/14、全量 222/222；**实现侧零缺陷**。Meta/AC 统计随 +1 用例同步为 222。
+
+### README / 待办
+
+- README 由 Lead 同步 v5（手机翻牌修复说明、`?v=20261223`、字节 293,498B/286.6KiB）；`TH-09 README 同步` 沿用保留关键词（`内联 WebP`/`data URI`/`图片`/`DSH`/`300 KiB` 等）应仍通过；若需加 `?v=`/`visibility` 等 v5 关键词可再补（不新增 AC）。
+- `[M]` 人工核验：手机 WebKit 真机复验由 Lead/用户执行（Chrome 时序证据由 Lead 提供）；`reviews/dino/` 归档。
+
+---
+
 ## v4 兼容性修复（DSH HTML 预览：内联 data URI 图片字形）· 2026-12-23
 
 | 项目 | 内容 |
