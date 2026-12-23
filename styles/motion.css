@@ -42,11 +42,12 @@
 /* 3D 不可用时的回退：交叉淡化 */
 @supports not (transform-style: preserve-3d) {
   .card__inner { transform-style: flat; transition: none; }
-  .card__face { backface-visibility: visible; -webkit-backface-visibility: visible; }
+  /* 旧浏览器回退：交叉淡化。两面始终可见（覆盖 v5 的 visibility 切换，否则回翻会短暂两面全隐/翻正重叠），仅用 opacity 过渡 */
+  .card__face { backface-visibility: visible; -webkit-backface-visibility: visible; visibility: visible; transition: opacity var(--dur-fast) linear; }
   .card__face--front { transform: none; opacity: 0; transition: opacity var(--dur-fast) linear; }
   .card.is-face-up .card__inner { transform: none; }
-  .card.is-face-up .card__face--front { opacity: 1; }
-  .card.is-face-up .card__face--back { opacity: 0; }
+  .card.is-face-up .card__face--front { opacity: 1; visibility: visible; }
+  .card.is-face-up .card__face--back { opacity: 0; visibility: visible; }
 }
 /* 减少动效：关闭粒子/抖动/缩放/星星弹出，翻牌即时，功能与计时不变（AC-45） */
 @media (prefers-reduced-motion: reduce) {

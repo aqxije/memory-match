@@ -86,8 +86,8 @@
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
   /* 移动端 WebKit 的 3D 翻转偶发 backface 失效/共面 z-fighting（反面花纹残留）：
      翻到一半（卡片侧立时）用 visibility 直接切换正反面，任一时刻只有一个面参与渲染 */
-  transition: visibility 0s linear calc(var(--dur-flip) * 0.18);
-  -webkit-transition: visibility 0s linear calc(var(--dur-flip) * 0.18);
+  transition: visibility 0s linear calc(var(--dur-flip) * 0.14);
+  -webkit-transition: visibility 0s linear calc(var(--dur-flip) * 0.14);
 }
 .card__face--back {
   /* 蛋壳 B · 薄荷裂纹蛋（门禁选定）：深色「?」对主底 9.46:1 / 渐次底 8.47:1（≥4.5:1） */
