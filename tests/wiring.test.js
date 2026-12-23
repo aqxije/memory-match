@@ -840,7 +840,7 @@ test('SYM-03/TH-03 glyph-view 兜底与 emoji 行为（假 DOM）：缺资产（
   }
 });
 
-test('TH-06/TH-07/TH-08 3D 翻牌正反面 visibility 硬切换静态护栏（手机 WebKit 牌背残留）：.card -webkit-perspective、.card__inner -webkit-transform-style/-webkit-transition、.card__face backface-visibility hidden + visibility 0s linear 0.18、front 初始 hidden / is-face-up front visible / back hidden；motion reduced-motion .card__face transition:none；index 4 CSS link 均带 ?v= 缓存破坏', function () {
+test('TH-06/TH-07/TH-08 3D 翻牌正反面 visibility 硬切换静态护栏（手机 WebKit 牌背残留）：.card -webkit-perspective、.card__inner -webkit-transform-style/-webkit-transition、.card__face backface-visibility hidden + visibility 0s linear 0.18、front 初始 hidden / is-face-up front visible / back hidden；motion reduced-motion .card__face transition:none；@supports not 旧浏览器回退 opacity 交叉淡化（V5-02）；index 4 CSS link 均带 ?v= 缓存破坏', function () {
   function stripCssComments(src) { return src.replace(/\/\*[\s\S]*?\*\//g, ''); }
   const cssC = stripCssComments(fs.readFileSync(path.join(ROOT, 'styles', 'components.css'), 'utf8'));
   const cssM = stripCssComments(fs.readFileSync(path.join(ROOT, 'styles', 'motion.css'), 'utf8'));
@@ -867,9 +867,9 @@ test('TH-06/TH-07/TH-08 3D 翻牌正反面 visibility 硬切换静态护栏（�
   assert.ok(face, 'components.css 必须定义 .card__face');
   assert.match(face, /(?:^|[;\s])backface-visibility:\s*hidden/, '.card__face 必须保留 backface-visibility: hidden');
   assert.match(face, /-webkit-backface-visibility:\s*hidden/, '.card__face 必须含 -webkit-backface-visibility: hidden');
-  const visTrans = /transition:\s*visibility\s+0s\s+linear\s+calc\(\s*var\(--dur-flip\)\s*\*\s*0\.18\s*\)/;
-  assert.match(face, visTrans, '.card__face 必须含 visibility 过渡（0s linear calc(var(--dur-flip) * 0.18)）：翻到约 90° 时切换正反面');
-  assert.match(face, /-webkit-transition:\s*visibility\s+0s\s+linear\s+calc\(\s*var\(--dur-flip\)\s*\*\s*0\.18\s*\)/, '.card__face 必须含 -webkit-transition 的 visibility 过渡（WebKit）');
+  const visTrans = /transition:\s*visibility\s+0s\s+linear\s+calc\(\s*var\(--dur-flip\)\s*\*\s*0\.14\s*\)/;
+  assert.match(face, visTrans, '.card__face 必须含 visibility 过渡（0s linear calc(var(--dur-flip) * 0.14)）：翻到约 90° 时切换正反面（V5-01：0.18→0.14，77°→105° 相邻帧切换，无空白/镜像帧）');
+  assert.match(face, /-webkit-transition:\s*visibility\s+0s\s+linear\s+calc\(\s*var\(--dur-flip\)\s*\*\s*0\.14\s*\)/, '.card__face 必须含 -webkit-transition 的 visibility 过渡（WebKit；0.14）');
 
   // ④ 可见性硬切换：初始只显示背面；face-up 只显示正面（任一时刻仅一个面参与渲染）
   const front = block(cssC, /\.card__face--front/);
@@ -895,7 +895,38 @@ test('TH-06/TH-07/TH-08 3D 翻牌正反面 visibility 硬切换静态护栏（�
   assert.match(reduced, /\.card__face\s*\{\s*transition:\s*none;?\s*\}/, 'reduced-motion 下 .card__face 必须 transition: none（避免 126ms visibility 延迟）');
   assert.match(reduced, /\.card__inner\s*\{\s*transition:\s*none;?\s*\}/, 'reduced-motion 下 .card__inner 必须保持 transition: none');
 
-  // ⑥ index 4 个 CSS link 均带 ?v= 缓存破坏（GitHub Pages max-age=600）；版本一致
+  // ⑤b @supports not (transform-style: preserve-3d) 旧浏览器回退（V5-02）：恢复 opacity 交叉淡化，两面始终可见
+  //    （覆盖 v5 的 visibility 隐藏规则，否则回翻会短暂两面全隐/翻正重叠；强制回退实测 hiddenFrames=0/blankFrames=0）
+  const supportsIdx = cssM.indexOf('@supports not (transform-style: preserve-3d)');
+  assert.ok(supportsIdx !== -1, 'motion.css 必须含 @supports not (transform-style: preserve-3d) 旧浏览器回退块');
+  const fbOpen = cssM.indexOf('{', supportsIdx);
+  let fbDepth = 0;
+  let fbEnd = -1;
+  for (let i = fbOpen; i < cssM.length; i += 1) {
+    if (cssM[i] === '{') fbDepth += 1;
+    else if (cssM[i] === '}') { fbDepth -= 1; if (fbDepth === 0) { fbEnd = i; break; } }
+  }
+  assert.ok(fbOpen !== -1 && fbEnd > fbOpen, '无法解析 @supports not 回退块边界');
+  const fb = cssM.slice(supportsIdx, fbEnd + 1);
+  const fbFace = fb.match(/\.card__face\s*\{[^}]*\}/);
+  assert.ok(fbFace, '回退块必须定义 .card__face');
+  assert.match(fbFace[0], /visibility:\s*visible/, '回退块 .card__face 必须 visibility: visible（两面始终可见，覆盖 visibility 硬切换）');
+  assert.match(fbFace[0], /transition:\s*opacity\s+var\(--dur-fast\)\s+linear/, '回退块 .card__face 必须 transition: opacity …（恢复交叉淡化）');
+  assert.match(fbFace[0], /backface-visibility:\s*visible/, '回退块 .card__face 必须 backface-visibility: visible（旧浏览器不支持隐藏）');
+  const fbFront = fb.match(/\.card__face--front\s*\{[^}]*\}/);
+  assert.ok(fbFront, '回退块必须定义 .card__face--front');
+  assert.match(fbFront[0], /opacity:\s*0/, '回退块 .card__face--front 初始必须 opacity: 0（交叉淡化起点）');
+  const fbFrontUp = fb.match(/\.card\.is-face-up\s+\.card__face--front\s*\{[^}]*\}/);
+  assert.ok(fbFrontUp, '回退块必须定义 .card.is-face-up .card__face--front');
+  assert.match(fbFrontUp[0], /opacity:\s*1/, '回退块 face-up front 必须 opacity: 1');
+  assert.match(fbFrontUp[0], /visibility:\s*visible/, '回退块 face-up front 必须 visibility: visible（不得被主规则 hidden 覆盖成空白）');
+  const fbBackUp = fb.match(/\.card\.is-face-up\s+\.card__face--back\s*\{[^}]*\}/);
+  assert.ok(fbBackUp, '回退块必须定义 .card.is-face-up .card__face--back');
+  assert.match(fbBackUp[0], /opacity:\s*0/, '回退块 face-up back 必须 opacity: 0');
+  assert.match(fbBackUp[0], /visibility:\s*visible/, '回退块 face-up back 必须 visibility: visible（不得被主规则 hidden 覆盖成空白）');
+  assert.equal(/visibility:\s*hidden/.test(fb), false, '回退块内不得出现 visibility: hidden（否则回翻会短暂两面全隐/重叠）');
+
+  // ⑥ index 4 个 CSS link 均带 ?v= 缓存破坏（GitHub Pages max-age=600）；版本一致（V5-01 小修：20261223b）
   const links = [];
   const linkRe = /<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g;
   let lm;
@@ -903,12 +934,12 @@ test('TH-06/TH-07/TH-08 3D 翻牌正反面 visibility 硬切换静态护栏（�
   assert.equal(links.length, 4, 'index 必须恰 4 个 CSS <link rel="stylesheet">，实际 ' + links.length + '：' + links.join(', '));
   const expectedCss = ['tokens', 'layout', 'components', 'motion'];
   links.forEach(function (href, i) {
-    assert.match(href, new RegExp('^styles/' + expectedCss[i] + '\\.css\\?v=\\d{8}$'), 'CSS link 必须为 styles/' + expectedCss[i] + '.css?v=YYYYMMDD：' + href);
+    assert.match(href, new RegExp('^styles/' + expectedCss[i] + '\\.css\\?v=\\d{8}[a-z]?$'), 'CSS link 必须为 styles/' + expectedCss[i] + '.css?v=YYYYMMDD[b]：' + href);
   });
-  const versions = links.map(function (href) { return href.match(/\?v=(\d{8})$/)[1]; });
+  const versions = links.map(function (href) { return href.match(/\?v=(\d{8}[a-z]?)$/)[1]; });
   assert.equal(new Set(versions).size, 1, '4 个 CSS link 必须使用同一缓存破坏版本号：' + versions.join(', '));
-  assert.equal(versions[0], '20261223', 'v5 手机翻牌修复缓存破坏版本应为 20261223，实际 ' + versions[0]);
+  assert.equal(versions[0], '20261223b', 'v5 小修缓存破坏版本应为 20261223b（再次改 CSS 破缓存），实际 ' + versions[0]);
   // 脚本不加 ?v=（脚本由自身/构建管理；保持现状）
-  const cssLinksWithoutV = links.filter(function (href) { return !/\?v=\d{8}$/.test(href); });
+  const cssLinksWithoutV = links.filter(function (href) { return !/\?v=\d{8}[a-z]?$/.test(href); });
   assert.deepEqual(cssLinksWithoutV, [], '所有 CSS link 必须带 ?v= 缓存破坏：' + cssLinksWithoutV.join(', '));
 });
