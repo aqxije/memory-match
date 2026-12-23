@@ -624,3 +624,218 @@ test('M3-05/M3-07 关联入口/D4/模式宿主静态：index 含 #btn-start-asso
   assert.ok(/sync\s*:/.test(hintViewSrc) && /close\s*:/.test(hintViewSrc) && /isOpen\s*:/.test(hintViewSrc), 'hint-view 必须提供 sync/close/isOpen（自动收起与 Esc 判定）');
   assert.ok(hintViewSrc.includes('aria-expanded'), 'hint-view 必须同步 aria-expanded');
 });
+
+// ---------------------------------------------------------------------------
+// v4 glyph-view 行为（Node 假 DOM；不依赖 jsdom）：内联图片字形 / 幂等 / 缺图兜底 / emoji
+// ---------------------------------------------------------------------------
+
+function makeGlyphDom() {
+  const created = [];
+  function makeEl(tag) {
+    const el = {
+      nodeType: 1,
+      tagName: String(tag).toUpperCase(),
+      className: '',
+      attrs: {},
+      nextSibling: null,
+      setAttribute: function (k, v) { this.attrs[k] = String(v); },
+      getAttribute: function (k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+    };
+    created.push(el);
+    return el;
+  }
+  function makeText(t) {
+    const n = { nodeType: 3, textContent: String(t), nextSibling: null };
+    created.push(n);
+    return n;
+  }
+  const doc = { createElement: makeEl, createTextNode: makeText, created: created };
+  const container = {
+    firstChild: null,
+    ownerDocument: doc,
+    _children: [],
+    appendChild: function (n) {
+      n.nextSibling = null;
+      if (this.firstChild === null) {
+        this.firstChild = n;
+      } else {
+        let cur = this.firstChild;
+        while (cur.nextSibling) cur = cur.nextSibling;
+        cur.nextSibling = n;
+      }
+      this._children.push(n);
+      return n;
+    },
+    removeChild: function (n) {
+      const i = this._children.indexOf(n);
+      if (i >= 0) this._children.splice(i, 1);
+      for (let idx = 0; idx < this._children.length; idx += 1) {
+        this._children[idx].nextSibling = idx + 1 < this._children.length ? this._children[idx + 1] : null;
+      }
+      this.firstChild = this._children[0] || null;
+      if (i >= 0) n.nextSibling = null;
+      return n;
+    },
+    get textContent() {
+      return this._children.map(function (c) { return c.nodeType === 3 ? c.textContent : ''; }).join('');
+    },
+  };
+  return { container: container, doc: doc };
+}
+
+const GV_PATH = require.resolve('../src/glyph-view.js');
+const REAL_DINO_ASSETS = require('../src/dino-assets.js');
+
+function loadGlyphView(dinoAssets) {
+  globalThis.MM = { Platform: {}, DinoAssets: dinoAssets };
+  delete require.cache[GV_PATH];
+  require('../src/glyph-view.js');
+  return globalThis.MM.Platform.GlyphView;
+}
+
+function unloadGlyphView() {
+  delete globalThis.MM;
+  delete require.cache[GV_PATH];
+}
+
+test('SYM-03 glyph-view 内联图片字形行为（假 DOM）：DinoAssets[ref] → <img class="glyph__img" src=data URI alt="" aria-hidden="true" draggable="false" data-glyph-ref=ref>；同 ref 重复 apply 幂等不重建；切换 ref/emoji 清空后唯一子节点', function () {
+  const GV = loadGlyphView(REAL_DINO_ASSETS);
+  try {
+    assert.equal(typeof GV.apply, 'function', 'GlyphView 必须暴露 apply(container, glyph)');
+    const dom = makeGlyphDom();
+    const c = dom.container;
+
+    // ① 恐龙面（kind:'svg' + ref 存在于 MM.DinoAssets）→ <img> 内联 data URI
+    GV.apply(c, { kind: 'svg', ref: 'dino-trex' });
+    assert.equal(c._children.length, 1, '容器必须恰有 1 个子节点');
+    const img = c.firstChild;
+    assert.equal(img.nodeType, 1);
+    assert.equal(img.tagName.toLowerCase(), 'img', '恐龙面必须渲染为 <img>（v4 去 SVG/<use>）');
+    assert.equal(img.className, 'glyph__img', 'img 必须 class="glyph__img"');
+    assert.equal(img.getAttribute('src'), REAL_DINO_ASSETS['dino-trex'], 'src 必须=MM.DinoAssets[ref]（data:image/webp;base64,…）');
+    assert.equal(img.getAttribute('src').indexOf('data:image/webp;base64,'), 0, 'src 必须为内联 WebP data URI');
+    assert.equal(img.getAttribute('alt'), '', 'img 必须 alt=""（装饰/信息由 aria-label 提供）');
+    assert.equal(img.getAttribute('aria-hidden'), 'true', 'img 必须 aria-hidden="true"');
+    assert.equal(img.getAttribute('draggable'), 'false', 'img 必须 draggable="false"');
+    assert.equal(img.getAttribute('data-glyph-ref'), 'dino-trex', 'img 必须 data-glyph-ref=ref');
+    assert.equal(img.nextSibling, null, '不得有重复/多余兄弟节点');
+    assert.equal(c.textContent, '', '图片字形容器不应含文本节点');
+
+    // ② 同 ref 重复 apply → 幂等复用（不重建、不重复节点、不新增 created）
+    const createdBefore = dom.doc.created.length;
+    GV.apply(c, { kind: 'svg', ref: 'dino-trex' });
+    GV.apply(c, { kind: 'svg', ref: 'dino-trex' });
+    assert.strictEqual(c.firstChild, img, '同 ref 重复 apply 必须复用既有 <img> 节点（幂等）');
+    assert.equal(dom.doc.created.length, createdBefore, '幂等时不得再 createElement/createTextNode');
+    assert.equal(c._children.length, 1, '幂等后仍唯一子节点');
+
+    // ③ 切换到不同 ref → 清空旧内容并渲染新图（唯一子节点）
+    GV.apply(c, { kind: 'svg', ref: 'dino-stego' });
+    assert.equal(c._children.length, 1, '切换 ref 后仍唯一子节点');
+    assert.notStrictEqual(c.firstChild, img, '切换 ref 必须替换旧 <img>');
+    assert.equal(c.firstChild.getAttribute('data-glyph-ref'), 'dino-stego');
+    assert.equal(c.firstChild.getAttribute('src'), REAL_DINO_ASSETS['dino-stego']);
+    assert.equal(c.firstChild.getAttribute('alt'), '');
+    assert.equal(c.firstChild.getAttribute('aria-hidden'), 'true');
+    assert.equal(c.firstChild.getAttribute('draggable'), 'false');
+
+    // ④ 图片 → emoji → 图片：清空后唯一子节点，不残留旧内容
+    GV.apply(c, { kind: 'emoji', text: '🥚' });
+    assert.equal(c._children.length, 1, '切到 emoji 后唯一子节点');
+    assert.equal(c.firstChild.nodeType, 3, 'emoji 必须为文本节点');
+    assert.equal(c.textContent, '🥚');
+    assert.equal(c.firstChild.nextSibling, null);
+
+    GV.apply(c, { kind: 'svg', ref: 'dino-trex' });
+    assert.equal(c._children.length, 1, 'emoji → 图片后唯一子节点');
+    assert.equal(c.firstChild.tagName.toLowerCase(), 'img');
+    assert.equal(c.firstChild.getAttribute('data-glyph-ref'), 'dino-trex');
+    assert.equal(c.textContent, '', '切回图片后不得残留 emoji 文本');
+  } finally {
+    unloadGlyphView();
+  }
+});
+
+test('SYM-03/TH-03 glyph-view 兜底与 emoji 行为（假 DOM）：缺资产（未知 ref / DinoAssets 空 / 缺 MM.DinoAssets）→ 文本 "?" 不抛错且幂等；kind:"emoji" 与字符串 → 文本节点；空文本清空；图片↔emoji↔"?" 替换唯一子节点', function () {
+  const GV = loadGlyphView(REAL_DINO_ASSETS);
+  try {
+    // ① 未知 ref（DinoAssets 无此键）→ 文本 '?'，不抛错；重复 apply 幂等复用
+    const dom1 = makeGlyphDom();
+    const c1 = dom1.container;
+    assert.doesNotThrow(function () { GV.apply(c1, { kind: 'svg', ref: 'dino-nope' }); }, '未知 ref 不得抛错');
+    assert.equal(c1._children.length, 1, '缺资产兜底必须恰 1 个文本节点');
+    assert.equal(c1.firstChild.nodeType, 3, '缺资产兜底必须为文本节点（不产生坏 <img>）');
+    assert.equal(c1.textContent, '?', '缺资产兜底文本必须为 "?"');
+    assert.equal(c1.firstChild.getAttribute, undefined, '兜底不得为元素节点');
+    const fallbackNode = c1.firstChild;
+    const createdBefore1 = dom1.doc.created.length;
+    GV.apply(c1, { kind: 'svg', ref: 'dino-nope' });
+    assert.strictEqual(c1.firstChild, fallbackNode, '缺资产兜底重复 apply 必须幂等复用 "?" 文本节点');
+    assert.equal(dom1.doc.created.length, createdBefore1, '幂等兜底不得再创建节点');
+    assert.equal(c1._children.length, 1);
+
+    // ② ref 为空 / 非字符串 → 同样兜底 '?'，不抛错
+    GV.apply(c1, { kind: 'svg', ref: '' });
+    assert.equal(c1.textContent, '?', '空 ref 必须兜底 "?"');
+    GV.apply(c1, { kind: 'svg' });
+    assert.equal(c1.textContent, '?', '缺 ref 必须兜底 "?"');
+
+    // ③ DinoAssets 为空对象 → '?'；缺失 MM.DinoAssets → '?'（不抛错）
+    const dom2 = makeGlyphDom();
+    const c2 = dom2.container;
+    globalThis.MM.DinoAssets = {};
+    assert.doesNotThrow(function () { GV.apply(c2, { kind: 'svg', ref: 'dino-trex' }); }, 'DinoAssets 空对象不得抛错');
+    assert.equal(c2.textContent, '?', 'DinoAssets 为空 → 兜底 "?"');
+    delete globalThis.MM.DinoAssets;
+    assert.doesNotThrow(function () { GV.apply(c2, { kind: 'svg', ref: 'dino-trex' }); }, '缺 MM.DinoAssets 不得抛错');
+    assert.equal(c2.textContent, '?', '缺 MM.DinoAssets → 兜底 "?"');
+    assert.equal(c2._children.length, 1, '兜底后仍唯一子节点');
+    globalThis.MM.DinoAssets = REAL_DINO_ASSETS;
+
+    // ④ 图片 → 缺资产：旧 <img> 必须被替换为 '?' 文本（不残留坏图）
+    GV.apply(c2, { kind: 'svg', ref: 'dino-trex' });
+    assert.equal(c2.firstChild.tagName.toLowerCase(), 'img');
+    globalThis.MM.DinoAssets = {};
+    GV.apply(c2, { kind: 'svg', ref: 'dino-trex' });
+    assert.equal(c2._children.length, 1, '图片→缺图兜底后唯一子节点');
+    assert.equal(c2.firstChild.nodeType, 3);
+    assert.equal(c2.textContent, '?', '缺资产时必须替换旧图为 "?"');
+    globalThis.MM.DinoAssets = REAL_DINO_ASSETS;
+
+    // ⑤ emoji（kind:'emoji'）与字符串 glyph → 文本节点；同文本幂等；不同 emoji 替换
+    const dom3 = makeGlyphDom();
+    const c3 = dom3.container;
+    GV.apply(c3, { kind: 'emoji', text: '🥚' });
+    assert.equal(c3._children.length, 1);
+    assert.equal(c3.firstChild.nodeType, 3);
+    assert.equal(c3.textContent, '🥚', 'emoji 必须渲染为文本节点');
+    const eggNode = c3.firstChild;
+    const createdBefore3 = dom3.doc.created.length;
+    GV.apply(c3, { kind: 'emoji', text: '🥚' });
+    assert.strictEqual(c3.firstChild, eggNode, '同 emoji 重复 apply 必须幂等复用文本节点');
+    assert.equal(dom3.doc.created.length, createdBefore3, '幂等 emoji 不得再创建节点');
+    GV.apply(c3, '🐟');
+    assert.equal(c3._children.length, 1, '切换 emoji 后唯一子节点');
+    assert.equal(c3.firstChild.nodeType, 3);
+    assert.equal(c3.textContent, '🐟', '字符串 glyph 必须作为文本渲染');
+    assert.equal(c3.firstChild.nextSibling, null);
+
+    // ⑥ 空文本/空 glyph：清空旧内容且不产生多余节点
+    GV.apply(c3, { kind: 'emoji', text: '' });
+    assert.equal(c3._children.length, 0, '空 emoji 文本必须清空旧内容且不新增节点');
+    assert.equal(c3.firstChild, null);
+    GV.apply(c3, '');
+    assert.equal(c3._children.length, 0, '空字符串 glyph 保持空容器');
+    GV.apply(c3, ''); // 幂等空
+    assert.equal(c3._children.length, 0);
+    GV.apply(c3, { kind: 'svg', ref: 'dino-trex' });
+    assert.equal(c3._children.length, 1, '空 → 图片后唯一子节点');
+    assert.equal(c3.firstChild.tagName.toLowerCase(), 'img');
+
+    // ⑦ apply(null/undefined) 不抛错、不产生副作用
+    assert.doesNotThrow(function () { GV.apply(null, { kind: 'svg', ref: 'dino-trex' }); }, 'apply(null) 不得抛错');
+    assert.doesNotThrow(function () { GV.apply(undefined, { kind: 'emoji', text: '🥚' }); }, 'apply(undefined) 不得抛错');
+  } finally {
+    unloadGlyphView();
+  }
+});
