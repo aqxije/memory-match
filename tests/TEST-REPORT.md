@@ -1,5 +1,70 @@
 # 自动化测试运行报告（TEST-REPORT）
 
+## v4 兼容性修复（DSH HTML 预览：内联 data URI 图片字形）· 2026-12-23
+
+| 项目 | 内容 |
+|---|---|
+| 任务 | T14 测试同步 · DSH HTML 预览兼容修复（test-engineer） |
+| 分支/基线 | `feat/dino-theme`；实现 **`271472b`** `fix(compat): inline 3D sprites as data-URI <img> — works in DSH preview (blob/sandbox), mobile & desktop web; drop SVG sprite/<use>`（index/glyph-view/main/styles + `src/dino-assets.js`）；测试提交 `test(compat): v4 inline data-URI image glyphs (DSH preview/mobile/desktop; 300KiB budget)`；README/docs 由 Lead 同步更新 |
+| 环境 | Node.js v26.13.0；仓库根 `/home/l/文档/deepseek-harness/default-workspace` |
+| 命令 | `node --test tests/` |
+| 结果 | **tests 219 / pass 219 / fail 0 / cancelled 0 / skipped 0 / todo 0**，退出码 **0**；干净副本（`git archive HEAD`，含 `assets/` 与 `src/dino-assets.js`、无 `docs/`/`reviews/`）同 **219/219、exit 0** |
+| 首屏 | **292,684 B = 285.82 KiB** ≤ **300 KiB（307,200 B；Lead 2026-12-23 修订）**，余量 **14,516 B**；构成：index 14,192 + CSS 26,185 + 23 scripts 252,307（其中 `src/dino-assets.js` 114,403，内联 data URI 计入） |
+| 素材 | 源文件 `assets/dino` 19 个 WebP（18 恐龙 + `mascot-jiao`）共 **84,504 B ≤ 86,000 B**（保留为源，不再作运行时相对引用）；内联解码总量 = 84,504 B，与源逐字节一致；单只最大 `theri.webp` 5,498 B；全部 VP8X 144×144 + alpha |
+| 约束 | 无 DOM 测试依赖/无真实 sleep/无网络；行为测试零改动；`[L] 72 / [M] 17` 不变；M8 N/A 不变；用例/文件数 219 / 20 用例文件 + 5 helpers 不变 |
+
+### 运行证据
+
+```text
+$ node --test tests/
+ℹ tests 219
+ℹ pass 219
+ℹ fail 0
+$ echo $?
+0
+```
+
+- 实现提交 `271472b`（仅 `index.html`/`src/glyph-view.js`/`src/main.js`/`src/dino-assets.js`/`styles/components.css`；未改 tests/README 已核；`assets/dino` 19 张源文件保留自 `cdc4632`）。
+- 逐文件用例数（合计 219，与 v3 相同）：cards 8、catalog 13、config 8、dex 14、events 11、game-seams 11、leaderboard 14、meta-coverage 11、related-deck 8、render-model 21、render-model-dino 18、repo 8、scoring 7、settings 8、stars 6、state-machine 17、storage-redirect 10、theme-copy 6、timer 9、wiring 11；测试文件 20 + helpers 5；AC-COVERAGE 统计 `用例数 219 / 20 个用例文件 + 5 个 helpers / [L] AC 72 / [M] AC 17`。
+
+### 根因与修复（Lead 生产，测试同步）
+
+- **根因**：用户实测 DSH HTML 预览器内恐龙图全空白。DSH 预览只内联 `script[src]`/`link[stylesheet]`（转 blob URL）并把页面放进 `sandbox="allow-scripts"` 的 blob iframe；**相对路径图片 `assets/dino/*.webp` 与 `<use><image href>` 在 blob/沙箱里无法加载**（此前仅测 `file://` 与本地 HTTP，漏测 DSH 预览）。
+- **修复（`271472b`）**：① 19 张 WebP 以 base64 **data URI 内联**进 `src/dino-assets.js`（`MM.DinoAssets` 19 键：18 `dino-<id>` + `mascot-jiao`；含 `img[data-dino]` 自动注入；Node 可 require）；② 彻底去掉 sprite/`<symbol>`/`<use>`/`<image>`：index 删除 `<svg class="sprite">` 与 19 symbol；菜单角角 `img.title__mascot[data-dino="mascot-jiao"]`、图鉴空态 `img.dex-empty__art[data-dino="mascot-jiao"]`（`alt=""`、`aria-hidden="true"`、`draggable="false"`，CSS 64px/84px + `object-fit:contain`）；③ `glyph-view.js` 改创建 `<img class="glyph__img" src="data:…" data-glyph-ref="dino-…" alt="" aria-hidden="true" draggable="false">`（emoji 不变；缺资产兜底 `'?'`；无 innerHTML/`<use>`/createElementNS）；④ 脚本序新增 `src/dino-assets.js`（在 `glyph-view.js` 前；23 脚本）；`main` boot 断言 `MM.DinoAssets`；⑤ CSS `.card__symbol .glyph__img`/`.dex-slot__art .glyph__img` 改 `object-fit:contain`；⑥ **首屏预算 260→300 KiB（307,200B）**（首屏 = index+styles+全部 script，内联 data 计入；`assets/dino` 源文件仍校验 ≤86,000B/单只≤6,000B/19 个）。
+
+### v4 测试变更（仅 `tests/**`；行为测试零改动；用例数/文件数/[L]/[M] 不变）
+
+- `wiring.test.js`（保持 11 条，4 条重写/更新）：
+  - 脚本序/boot：`FINAL_ORDER`/`PHASE2_REQUIRED` 增 `src/dino-assets.js`（fx 后、glyph-view 前）；脚本序断言 `fx < dino-assets < glyph-view`；boot 断言 `MM.DinoAssets`（全局映射非模块数组，main 独立断言）。
+  - **SYM-03 内联图片字形**：`src/dino-assets.js` 19 键（=18 `Catalog.SPECIES.symbolId` + `mascot-jiao`）；值为 `data:image/webp;base64,`；base64 解码与 `assets/dino/<file>.webp` **逐字节一致**；总量 = 源文件总量 84,504B ≤86,000B、单只 ≤6,000B；所有 `data:` 仅 `data:image/webp;base64,`；无 http(s)/协议相对/javascript:/assets 路径/innerHTML；`MM.DinoAssets` + `img[data-dino]` 自动注入（`querySelectorAll('img[data-dino]')`→`setAttribute('src', …)`，DOM 就绪兼容）；index 无 `<symbol>`/`.sprite`/`<use>`/`<image>`/`xlink:href`/`assets/`/`data:`；加载 `src/dino-assets.js`。
+  - **素材源文件**：`assets/dino` 恰 19 个 `.webp`（18 物种 + `mascot-jiao`；无多余/缺失/孤儿）；RIFF/WEBP/VP8X、offset 24/27 三字节 LE+1 = 144×144、flags 0x10（alpha）、非空、单只 ≤6,000B、总 ≤86,000B；每个源文件在 DinoAssets 有对应键且逐字节一致、键数=文件数。
+  - **TH-10 300KiB**：首屏 = index + `styles/*.css` + 全部 `<script src>`（含 `dino-assets.js` 内联 data）≤ **300 KiB（307,200B）**（注明旧 260KiB/200KiB/内联 sprite≤60KB/每 symbol≤3KB 口径废弃）；`assets/dino` 源文件预算独立校验；`src/**/*.js` 与 `index.html` 单文件 ≤500 行（render.js 499、index 238、dino-assets.js 40）。
+  - **菜单/图鉴/glyph-view 静态**：h1 文本严格=「恐龙翻翻乐」；`.title__mascot` 为 `<img data-dino="mascot-jiao" alt="" aria-hidden="true" draggable="false">`（无静态 `src`/assets 路径）+ CSS 64px + `object-fit:contain`；`.dex-empty__art` 同（object-fit contain）；`.dex-slot__art` 64px/锁定 44px；`.card__symbol .glyph__img`/`.dex-slot__art .glyph__img` object-fit contain；glyph-view 去注释后：`createElement('img')`、`glyph__img`、读 `DinoAssets`、`data-glyph-ref`、`alt=""`/`aria-hidden`/`draggable`、缺图 `createTextNode('?')`、emoji 路径保留；无 `createElementNS`/`'use'`/`xlink:href`/`innerHTML`/`assets/`/`.webp`/`data:image` 硬编码；index 无 `<img src="assets/…">`；src 运行时无 `assets/dino`。
+- `repo.test.js`（8 条不变；`S-05/Q-11/TH-10/SYM-03` 重写为 v4 内联素材约束）：index 仅 `#`/`styles/`/`src/` 相对引用，无 http(s)/协议相对/`data:`/`javascript:`/`assets/`；`data:image/webp;base64,` **仅允许**在 `src/dino-assets.js`（恰 19 条且全为 webp base64）；其余 src 无 `data:`、无外部 URL（w3 命名空间除外）、无 `javascript:`；index/src 运行时无 `assets/dino`；`assets/dino` 源文件保留 19 个 WebP 且非 HTML/脚本伪装；`dino-assets.js` 无 http(s)（base64 不误报）。
+- `meta-coverage.test.js`：M8 N/A 护栏扫描前剥离 `data:image/…;base64,…`（防 base64 随机子串误报 `daily`/`Daily`/`createRng` 等）；其余统计/基线不变（219、repo 8、[L]72/[M]17）。
+- `AC-COVERAGE.md`：TH-03/SYM-03/TH-10 行口径/关键用例、`[M]` TH-03/TH-10/SYM-03 证据更新为 v4；§5 增 v4 兼容修复登记（预算 300KiB、旧 260KiB/200KiB/内联 sprite 口径废弃、DSH 预览验证）；`[L] 72 / [M] 17`、M8 N/A、统计 219 不变。
+- `theme-copy`/行为测试（cards/config/render-model/dex/catalog/state-machine/events/scoring/stars/leaderboard/settings/timer）**零改动**；`getSymbol` 仍返回 `glyph.ref`（`dino-*`）→ glyph-view 用映射取 data URI。
+
+### 验证与干净副本
+
+- **本机**：`node --test tests/` = **219/219、fail 0、exit 0**（实现 `271472b` + 本测试提交）。
+- **干净副本**：`git archive HEAD | tar -x -C /tmp/mm-clean-v4 && cd /tmp/mm-clean-v4 && node --test tests/` → **219/219、exit 0**；归档含 `assets/dino` 19 WebP（84,504B）与 `src/dino-assets.js`（114,403B），无 `docs/`/`reviews/`。
+- **DSH 预览模拟验证（test-engineer，`/tmp/dsh-preview-sim.mjs`）**：把 index 的 CSS/JS 全部内联为单文件 → 放入 `blob:` URL iframe + `sandbox="allow-scripts"`（等价 DSH 预览：无相对资源解析）→ Chrome headless 156 实测：`MM.DinoAssets` 19 键；`.title__mascot`/`.dex-empty__art` 注入 data URI 且 144×144 加载（alt=""/aria-hidden="true"/draggable="false"）；点击开始后 12 卡、10 个 `.glyph__img` 全部 144×144、0 坏图；`use/symbol/image` 计数 0；相对 `assets/` 图片 0；无 JS error。`file://`、本地 HTTP、手机/电脑复验由 Lead/implementer 同步进行。
+- **行数/预算**：首屏 292,684B=285.82KiB（余量 14,516B）；较 v3（264,670B=258.47KiB，含外部 assets）口径变化：去 sprite/index 缩至 14,192B、CSS +226B、scripts 137,479→252,307（+114,828，dino-assets 内联）、不再把 assets 计入首屏 → 净 +28,014B；若仍按旧 260KiB 会超 26,044B，按 300KiB 通过；assets 源文件仍 84,504B ≤86,000B。
+
+### 失败归因（v4）
+
+- 实现 `271472b` 落盘前测试按目标形态先行改写（旧 v3 断言预期红）；实现落盘后首次全量 **219/219 一次通过**，无实现缺陷红项。
+- 元数据/静态校准（非实现缺陷）：dino-assets.js 被 M8 护栏原样扫描存在 base64 随机子串风险 → 护栏剥离 base64 data URI；AC-COVERAGE 关键用例/统计随重写同步；`repo` 素材约束从「index 19 个 assets 引用」改为「data URI 仅 dino-assets.js + 源文件保留」。
+- `271472b` 未改 tests/README 已核；`[L] 72 / [M] 17`、M8 N/A、行为测试零改动。
+
+### README / 待办
+
+- README 由 Lead 更新为 v4（内联 data URI 图片字形、DSH 预览兼容、300KiB 预算、`assets/dino` 源文件、`src/dino-assets.js`）；`TH-09 README 同步` 沿用被保留的关键词（`18`、`6 个环境`、`图鉴`、`mm.v1.dex`、`艺术化`、`非科学复原`、`Emoji 11.0`、`Safari`、`Firefox`、`file://`、`无倒计时`、`无失败`、`无扣分`、`node --test tests/`）→ 更新前后均通过；如后续需收紧 v4 关键词（`data URI`/`DinoAssets`/`300 KiB`/`内联`）可再加断言（不新增 AC、不改行为断言）。
+- `[M]` 人工核验按 `dino-verification.md` V1–V15；DSH 预览/blob 沙箱验证证据由 Lead/implementer 归档（`reviews/dino/`）。
+
+---
+
 ## v3 真 3D 素材（2026-12-23；T13 测试同步）
 
 | 项目 | 内容 |

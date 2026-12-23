@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * 静态接线/工程约束：TH-09/TH-10、TH-03/SYM-03、REG-05（Phase 1：主题+M1；Phase 2 增 M3 脚本/提示；M8 未交付 N/A；v3 真 3D 素材：19 WebP 图片精灵，Lead 2026-12-23）
+ * 静态接线/工程约束：TH-09/TH-10、TH-03/SYM-03、REG-05（Phase 1：主题+M1；Phase 2 增 M3 脚本/提示；M8 未交付 N/A；v4 兼容性修复：内联 data URI 图片字形（DSH HTML 预览 blob/沙箱兼容），Lead 2026-12-23）
  * 权威：docs/spec/SPEC-dino.md §3.5、§4；docs/arch/dino-design.md §2.2–§2.3、§3.9
  * 纯静态扫描（Node 无 DOM、无网络）。
  */
@@ -69,7 +69,7 @@ function assetImageRefs() {
   return refs;
 }
 
-// 交付口径脚本序（22 脚本）；未来 M8 若交付再补 src/core/daily.js（当前 N/A、无此文件，故不列入，避免误以为已加载）
+// 交付口径脚本序（23 脚本）；v4 新增 src/dino-assets.js（内联 WebP data URI，须在 glyph-view 之前）；未来 M8 若交付再补 src/core/daily.js（当前 N/A、无此文件，不列入）
 const FINAL_ORDER = [
   'src/core/rng.js',
   'src/core/catalog.js',
@@ -87,6 +87,7 @@ const FINAL_ORDER = [
   'src/storage.js',
   'src/audio.js',
   'src/fx.js',
+  'src/dino-assets.js',
   'src/glyph-view.js',
   'src/render.js',
   'src/hint-view.js',
@@ -99,7 +100,7 @@ const PHASE2_REQUIRED = [
   'src/core/rng.js', 'src/core/catalog.js', 'src/core/config.js', 'src/core/deck.js',
   'src/core/related-deck.js', 'src/core/scoring.js', 'src/core/timer.js', 'src/core/leaderboard.js', 'src/core/settings.js',
   'src/core/event-bus.js', 'src/core/game.js', 'src/core/dex.js', 'src/render-model.js',
-  'src/storage.js', 'src/audio.js', 'src/fx.js', 'src/glyph-view.js', 'src/render.js', 'src/hint-view.js',
+  'src/storage.js', 'src/audio.js', 'src/fx.js', 'src/dino-assets.js', 'src/glyph-view.js', 'src/render.js', 'src/hint-view.js',
   'src/dex-view.js', 'src/input.js', 'src/main.js',
 ];
 
@@ -182,7 +183,7 @@ function extractSymbols(html) {
   return symbols;
 }
 
-test('TH-10/M3-05 脚本序=期望序（Phase 2 子集按最终序）：catalog 先于 config、related-deck 在 deck 后、event-bus 先于 game、glyph-view 先于 render、hint-view 在 render 后 dex-view 前；新文件均存在并被加载', function () {
+test('TH-10/M3-05 脚本序=期望序（Phase 2 子集按最终序）：catalog 先于 config、related-deck 在 deck 后、event-bus 先于 game、dino-assets 在 fx 后 glyph-view 前、glyph-view 先于 render、hint-view 在 render 后 dex-view 前；新文件均存在并被加载', function () {
   const scripts = scriptSrcs();
   const unknown = scripts.filter(function (s) { return FINAL_ORDER.indexOf(s) === -1; });
   assert.deepEqual(unknown, [], 'index.html 出现未登记脚本: ' + unknown.join(', '));
@@ -199,6 +200,7 @@ test('TH-10/M3-05 脚本序=期望序（Phase 2 子集按最终序）：catalog 
   assert.ok(pos('src/core/deck.js') < pos('src/core/related-deck.js') && pos('src/core/related-deck.js') < pos('src/core/scoring.js'), 'related-deck 必须在 deck 之后、scoring 之前');
   assert.ok(pos('src/core/event-bus.js') < pos('src/core/game.js'), 'event-bus 必须先于 game');
   assert.ok(pos('src/core/dex.js') < pos('src/render-model.js'), 'dex 必须先于 render-model');
+  assert.ok(pos('src/fx.js') < pos('src/dino-assets.js') && pos('src/dino-assets.js') < pos('src/glyph-view.js'), 'dino-assets 必须在 fx 之后、glyph-view 之前（v4 内联 data URI 先于 glyph-view）');
   assert.ok(pos('src/glyph-view.js') < pos('src/render.js'), 'glyph-view 必须先于 render');
   assert.ok(pos('src/render.js') < pos('src/hint-view.js') && pos('src/hint-view.js') < pos('src/dex-view.js'), 'hint-view 必须在 render 之后、dex-view 之前');
   assert.ok(pos('src/render.js') < pos('src/dex-view.js'), 'dex-view 必须在 render 之后');
@@ -211,16 +213,22 @@ test('TH-10/M3-05 脚本序=期望序（Phase 2 子集按最终序）：catalog 
   }
 });
 
-test('TH-10/M3-05 boot 清单一致：main.js 启动缺失断言覆盖所有已加载模块（含 Catalog/RelatedDeck/EventBus/Dex/GlyphView/HintView/DexView）', function () {
+test('TH-10/M3-05 boot 清单一致：main.js 启动缺失断言覆盖所有已加载模块（含 Catalog/RelatedDeck/EventBus/Dex/DinoAssets/GlyphView/HintView/DexView）', function () {
   const scripts = scriptSrcs();
   const names = bootModules(MAIN);
   assert.ok(names.length >= 10, 'main.js 应保留启动模块断言清单，实际解析到 ' + names.length + ' 项');
 
   for (const script of scripts) {
+    if (script === 'src/dino-assets.js') {
+      // v4：DinoAssets 为全局映射（非模块数组），main 用 MM.DinoAssets 独立断言
+      assert.ok(MAIN.includes('DinoAssets'), 'main boot 清单必须含 DinoAssets（MM.DinoAssets）');
+      continue;
+    }
     const mod = SCRIPT_TO_MODULE[script];
     if (!mod) continue; // main.js 自身
     assert.ok(names.indexOf(mod) !== -1, 'main.js boot 清单缺少模块: ' + mod + '（对应 ' + script + '）');
   }
+  assert.ok(MAIN.includes('MM.DinoAssets') || MAIN.includes('DinoAssets'), 'main 必须断言 MM.DinoAssets 存在');
   // 关键新增模块显式断言
   for (const mod of ['Catalog', 'RelatedDeck', 'EventBus', 'Dex', 'GlyphView', 'HintView', 'DexView', 'RenderModel']) {
     assert.ok(names.indexOf(mod) !== -1, 'boot 清单必须含 ' + mod);
@@ -229,87 +237,76 @@ test('TH-10/M3-05 boot 清单一致：main.js 启动缺失断言覆盖所有已�
   assert.ok(MAIN.includes('GlyphView') || fs.readFileSync(path.join(SRC_DIR, 'render.js'), 'utf8').includes('GlyphView'), '应存在 GlyphView 依赖断言');
 });
 
-test('SYM-03 图片精灵覆盖：19 个 symbol（18 dino-<id> + mascot-jiao；id=Catalog.SPECIES.symbolId、viewBox="0 0 128 128"、恰一个 <image href="assets/dino/<file>.webp" width="128" height="128">）；无 script/foreignObject/http/data:；emoji 面不走 SVG；glyph-view 仍 <use> 不改', function () {
-  const symbols = extractSymbols(HTML);
-  const expectedIds = Catalog.SPECIES.map(function (s) { return s.symbolId; }).sort();
-  const dinoSymbols = symbols.filter(function (s) { return s.id && s.id.indexOf('dino-') === 0; });
-  const otherSymbols = symbols.filter(function (s) { return !(s.id && s.id.indexOf('dino-') === 0); });
-  assert.equal(dinoSymbols.length, 18, 'sprite 必须含 18 个 dino-<id> <symbol>，实际 ' + dinoSymbols.length);
-  assert.deepEqual(dinoSymbols.map(function (s) { return s.id; }).sort(), expectedIds, 'dino symbol id 必须与 18 个恐龙 symbolId 一一对应');
-  // v3：额外 symbol 仅吉祥物 mascot-jiao（18 + 1 = 19）
-  assert.equal(otherSymbols.length, 1, 'sprite 额外 symbol 仅允许吉祥物 mascot-jiao（v3 共 19 个）');
-  assert.equal(otherSymbols[0].id, 'mascot-jiao', '额外 symbol 必须为 mascot-jiao');
-  assert.equal(symbols.length, ASSET_COUNT, 'sprite 必须恰含 19 个 symbol（18 恐龙 + mascot-jiao）');
+test('SYM-03 内联图片字形：src/dino-assets.js 19 键（18 dino-<id>+mascot-jiao）、data:image/webp;base64 解码与 assets/dino/<file>.webp 逐字节一致、总≤86,000B/单只≤6,000B、无外链/协议相对/javascript:/非 webp data；MM.DinoAssets + img[data-dino] 自动注入；index 无 sprite/symbol/use/image/assets 运行时/data:', function () {
+  const DinoAssets = require('../src/dino-assets.js');
+  const srcPath = path.join(SRC_DIR, 'dino-assets.js');
+  assert.ok(fs.existsSync(srcPath), 'src/dino-assets.js 必须存在（内联 WebP 映射，DSH 预览 blob/沙箱兼容）');
+  const src = fs.readFileSync(srcPath, 'utf8');
+  const srcNoComments = stripJsComments(src);
 
-  for (const symbol of symbols) {
-    assert.match(symbol.attrs, /viewBox="0 0 128 128"/, symbol.id + ' 必须 viewBox="0 0 128 128"（v3 144px 素材，symbol 128 视口）');
-    const expectedFile = symbol.id === 'mascot-jiao' ? 'mascot-jiao.webp' : symbol.id.replace(/^dino-/, '') + '.webp';
-    const expectedHref = 'assets/dino/' + expectedFile;
-    const images = symbol.raw.match(/<image\b[^>]*>/g) || [];
-    assert.equal(images.length, 1, symbol.id + ' 必须恰含 1 个 <image>，实际 ' + images.length);
-    const image = images[0];
-    assert.ok(image.includes('href="' + expectedHref + '"'), symbol.id + ' <image> href 必须= ' + expectedHref + '（实际 ' + image + '）');
-    assert.match(image, /\bwidth="128"/, symbol.id + ' <image> 必须 width="128"');
-    assert.match(image, /\bheight="128"/, symbol.id + ' <image> 必须 height="128"');
-    // 除 <image> 外不得含其他子元素（v3 由内联矢量改为图片精灵）
-    const leftover = symbol.body.replace(/<image\b[^>]*\/?>/g, '').trim();
-    assert.equal(leftover, '', symbol.id + ' 除 <image> 外不得含其他子元素: ' + leftover.slice(0, 60));
-    assert.equal(/<(?!image\b)[a-zA-Z]/.test(symbol.body), false, symbol.id + ' 不得含非 image 元素（旧 <path>/<g> 等应移除）');
-    // 安全：无脚本/foreignObject/外链/data:
-    assert.equal(/<script\b/i.test(symbol.raw), false, symbol.id + ' 不得含 <script>');
-    assert.equal(/<foreignObject\b/i.test(symbol.raw), false, symbol.id + ' 不得含 <foreignObject>');
-    assert.equal(/https?:\/\//i.test(symbol.raw), false, symbol.id + ' 不得含 http(s) 外链');
-    assert.equal(/data:/i.test(symbol.raw), false, symbol.id + ' 不得含 data: 内嵌');
-    assert.equal(/xlink:href/i.test(symbol.raw), false, symbol.id + ' 不应再使用 xlink:href（图片精灵统一 href）');
+  // 19 键：18 dino-<id>（= Catalog.SPECIES.symbolId）+ mascot-jiao
+  const expectedKeys = Catalog.SPECIES.map(function (s) { return s.symbolId; }).concat(['mascot-jiao']).sort();
+  const keys = Object.keys(DinoAssets).sort();
+  assert.equal(keys.length, ASSET_COUNT, 'MM.DinoAssets 必须恰 19 键（18 恐龙 + mascot-jiao），实际 ' + keys.length);
+  assert.deepEqual(keys, expectedKeys, 'DinoAssets 键必须=18 恐龙 symbolId + mascot-jiao');
+
+  let total = 0;
+  let max = { key: '', bytes: 0 };
+  for (const key of keys) {
+    const value = DinoAssets[key];
+    assert.equal(typeof value, 'string', key + ' 映射值必须为字符串 data URI');
+    assert.ok(value.indexOf('data:image/webp;base64,') === 0, key + ' 必须为 data:image/webp;base64, 前缀');
+    const b64 = value.slice('data:image/webp;base64,'.length);
+    assert.match(b64, /^[A-Za-z0-9+/]+={0,2}$/, key + ' base64 负载必须合法');
+    const decoded = Buffer.from(b64, 'base64');
+    const file = key === 'mascot-jiao' ? 'mascot-jiao.webp' : key.replace(/^dino-/, '') + '.webp';
+    const disk = fs.readFileSync(path.join(ASSETS_DIR, file));
+    assert.ok(decoded.equals(disk), key + ' 内联解码必须与 assets/dino/' + file + ' 逐字节一致');
+    assert.ok(decoded.length > 0, key + ' 解码不得为空');
+    assert.ok(decoded.length <= SINGLE_ASSET_MAX, key + ' 解码超单只 ≤6,000B：' + decoded.length);
+    total += decoded.length;
+    if (decoded.length > max.bytes) max = { key: key, bytes: decoded.length };
   }
+  assert.equal(total, assetBytesTotal(), 'DinoAssets 解码总量必须等于 assets/dino 源文件总量');
+  assert.ok(total <= ASSETS_TOTAL_MAX, '内联 WebP 总量超 ≤86,000B：' + total + ' bytes（最大 ' + max.key + '=' + max.bytes + 'B）');
+  assert.ok(max.bytes <= SINGLE_ASSET_MAX, '最大单只超 ≤6,000B：' + max.key + '=' + max.bytes);
 
-  // sprite 容器：class 含 sprite + aria-hidden + 19 个 symbol；无 script/foreignObject/外链/data:
-  const spriteMatch = HTML.match(/<svg\b[^>]*class="[^"]*sprite[^"]*"[^>]*>[\s\S]*?<\/svg>/);
-  assert.ok(spriteMatch, 'index.html 必须含 SVG sprite 容器（<svg class="sprite" ...>）');
-  const sprite = spriteMatch[0];
-  assert.match(sprite, /aria-hidden="true"/, 'sprite 根元素必须 aria-hidden="true"');
-  assert.equal(/<script\b|<foreignObject\b/i.test(sprite), false, 'sprite 内不得有 script/foreignObject');
-  assert.equal(/https?:\/\/|data:/i.test(sprite), false, 'sprite 内不得有 http(s) 外链或 data: 内嵌');
-  assert.equal((sprite.match(/<image\b/g) || []).length, ASSET_COUNT, 'sprite 必须恰含 19 个 <image>（v3 图片精灵）');
-  for (const id of expectedIds.concat(['mascot-jiao'])) {
-    assert.ok(sprite.includes('id="' + id + '"'), 'sprite 缺少 symbol: ' + id);
+  // 源码安全：无外链/协议相对/javascript:/常量数据路径；所有 data: 均为 webp base64；无 innerHTML
+  assert.equal(/https?:\/\//i.test(src), false, 'dino-assets.js 不得含 http(s) 外链');
+  assert.equal(/javascript:/i.test(src), false, 'dino-assets.js 不得含 javascript: URL');
+  assert.equal(src.includes('assets/dino'), false, 'dino-assets.js 不得引用运行时 assets/dino 路径（纯内联）');
+  assert.equal(src.includes('innerHTML'), false, 'dino-assets.js 不得使用 innerHTML');
+  const dataTokens = src.match(/data:[a-z0-9+./;=,-]+/gi) || [];
+  assert.ok(dataTokens.length >= ASSET_COUNT, 'dino-assets.js 必须含 19 个 data: URI');
+  for (const token of dataTokens) {
+    assert.ok(token.toLowerCase().indexOf('data:image/webp;base64,') === 0, 'dino-assets.js 的 data: 仅允许 data:image/webp;base64,：' + token.slice(0, 40));
   }
-  // 旧内联矢量 sprite 已废弃：不得再有 viewBox 64 的 symbol 或 <path>
-  assert.equal(/<symbol\b[^>]*viewBox="0 0 64 64"/.test(sprite), false, '旧 viewBox="0 0 64 64" 内联矢量 symbol 必须已替换为 128 图片精灵');
-  assert.equal(/<path\b/.test(sprite), false, 'v3 sprite 不应再含内联 <path>（应为 19 张 WebP 图片精灵）');
+  // API + 自动注入：MM.DinoAssets 映射 + querySelectorAll('img[data-dino]') → setAttribute('src', …)
+  assert.ok(src.includes('MM.DinoAssets'), 'dino-assets.js 必须挂 MM.DinoAssets');
+  assert.ok(srcNoComments.includes('img[data-dino]') && srcNoComments.includes('querySelectorAll'), 'dino-assets.js 必须自动注入 img[data-dino]');
+  assert.ok(/setAttribute\(\s*['"]src['"]/.test(srcNoComments) || /\.src\s*=\s*A\[/.test(srcNoComments), '自动注入必须设置 img.src = DinoAssets[key]');
+  assert.ok(src.includes('DOMContentLoaded') || src.includes('readyState'), '自动注入需兼容 DOM 就绪时机（DOMContentLoaded/readyState）');
 
-  // emoji 面不得画成 SVG symbol（6 环境 + 4 关联）
-  for (const emojiFaceId of ['egg', 'palm', 'leaf', 'fish', 'meat', 'bone', 'flower', 'shield', 'track', 'grass']) {
-    assert.equal(HTML.includes('id="' + emojiFaceId + '"'), false, 'emoji 面不应作为 SVG symbol: ' + emojiFaceId);
-  }
-
-  // glyph-view 不改：仍 createElementNS + <use href="#ref"> + xlink:href + aria-hidden；不直接加载图片/WebP
-  const gv = fs.readFileSync(path.join(SRC_DIR, 'glyph-view.js'), 'utf8');
-  assert.ok(gv.includes('createElementNS'), 'glyph-view 必须继续 createElementNS 渲染');
-  assert.ok(/createElementNS\(SVG_NS,\s*['"]use['"]\)/.test(gv), 'glyph-view 必须继续创建 <use>');
-  assert.ok(/setAttribute\(['"]href['"],\s*['"]#['"]\s*\+\s*ref\)/.test(gv), 'glyph-view 必须继续 <use href="#ref">（symbol id 不变）');
-  assert.ok(gv.includes('xlink:href'), 'glyph-view 必须保留 xlink:href 兼容');
-  assert.ok(gv.includes('aria-hidden'), 'glyph-view svg 必须 aria-hidden');
-  assert.equal(/innerHTML|assets\/|\.webp|<img\b|new\s+Image\b/.test(stripJsComments(gv)), false, 'glyph-view（去注释）不得直接引用 WebP/图片或 innerHTML（仍走 sprite <use>）');
+  // index：彻底去 sprite/symbol/use/image；无 assets/ 运行时引用；无 data:（静态 img 用 data-dino 注入）
+  assert.equal(/<symbol\b/i.test(HTML), false, 'index 不得再含 <symbol>（v4 去 sprite）');
+  assert.equal(/class="[^"]*\bsprite\b[^"]*"/.test(HTML), false, 'index 不得再含 .sprite 容器');
+  assert.equal(/<use\b/i.test(HTML), false, 'index 不得再含 <use>（v4 去 sprite/<use>）');
+  assert.equal(/<image\b/i.test(HTML), false, 'index 不得再含 <image>（v4 去 <image>）');
+  assert.equal(/xlink:href/i.test(HTML), false, 'index 不得含 xlink:href');
+  assert.equal(HTML.includes('assets/'), false, 'index 不得含 assets/ 运行时引用（素材由 src/dino-assets.js 内联注入）');
+  assert.equal(/\bdata:[a-z]/i.test(HTML), false, 'index 不得内联 data: URI（静态 img 仅 data-dino，由 DinoAssets 注入）');
+  // 脚本序：dino-assets 在 glyph-view 之前（脚本序测试另行断言）
+  assert.ok(scriptSrcs().indexOf('src/dino-assets.js') !== -1, 'index 必须加载 src/dino-assets.js');
 });
 
-test('SYM-03/TH-10 v3 WebP 素材：assets/dino 恰 19 个 .webp（无多余/缺失/孤儿）；RIFF/WEBP/VP8X、144×144（offset 24/27 LE+1）、alpha flag 0x10；总 ≤86,000B、单只 ≤6,000B；每个被 index 恰引用 1 次', function () {
-  assert.ok(fs.existsSync(ASSETS_DIR), 'assets/dino 目录必须存在');
+test('SYM-03/TH-10 v4 素材源文件：assets/dino 恰 19 个 .webp（18 物种+mascot-jiao；无多余/缺失/孤儿）；RIFF/WEBP/VP8X、144×144（offset 24/27 LE+1）、alpha flag 0x10；总 ≤86,000B、单只 ≤6,000B；全部逐字节内联于 dino-assets.js', function () {
+  const DinoAssets = require('../src/dino-assets.js');
+  assert.ok(fs.existsSync(ASSETS_DIR), 'assets/dino 源文件目录必须保留');
   const files = assetFiles();
   const expected = Catalog.SPECIES.map(function (s) { return s.id + '.webp'; }).concat(['mascot-jiao.webp']).sort();
   assert.equal(files.length, ASSET_COUNT, 'assets/dino 必须恰 19 个文件，实际 ' + files.length + '：' + files.join(','));
   assert.deepEqual(files.slice().sort(), expected, 'assets/dino 文件必须=18 恐龙（物种 id.webp）+ mascot-jiao.webp，无多余/缺失');
   assert.equal(files.every(function (f) { return f.endsWith('.webp'); }), true, 'assets/dino 仅允许 .webp 文件');
-
-  // index 引用：恰 19 个 <image href="assets/dino/…">，与文件一一对应（无孤儿/缺失）
-  const refs = assetImageRefs();
-  assert.equal(refs.length, ASSET_COUNT, 'index 必须恰 19 个 <image href="assets/dino/…">，实际 ' + refs.length);
-  const expectedRefs = expected.map(function (f) { return 'assets/dino/' + f; });
-  assert.deepEqual(refs.slice().sort(), expectedRefs.slice().sort(), 'index 素材引用必须与 assets 一一对应（无孤儿/缺失）');
-  for (const ref of refs) {
-    assert.match(ref, /^assets\/dino\/[a-z0-9-]+\.webp$/, 'image href 必须为本地相对 assets/dino/*.webp: ' + ref);
-    assert.equal(/^(?:https?:|\/\/|data:)/.test(ref), false, '素材引用不得为外链/协议相对/data:：' + ref);
-  }
 
   let total = 0;
   let max = { file: '', bytes: 0 };
@@ -327,15 +324,21 @@ test('SYM-03/TH-10 v3 WebP 素材：assets/dino 恰 19 个 .webp（无多余/缺
     assert.equal(info.flags & 0x10, 0x10, file + ' VP8X flags（offset 20）bit 0x10 必须置位（含 alpha）');
     assert.equal(info.width, 144, file + ' 必须宽 144（VP8X offset 24 三字节 LE +1）');
     assert.equal(info.height, 144, file + ' 必须高 144（VP8X offset 27 三字节 LE +1）');
+    // 无孤儿/缺失：每个源文件必须逐字节内联于 DinoAssets，且无多余键
+    const key = file === 'mascot-jiao.webp' ? 'mascot-jiao' : 'dino-' + file.replace(/\.webp$/, '');
+    assert.ok(typeof DinoAssets[key] === 'string', 'assets/dino/' + file + ' 必须在 DinoAssets 中有对应键 ' + key + '（无孤儿文件）');
+    const decoded = Buffer.from(DinoAssets[key].slice('data:image/webp;base64,'.length), 'base64');
+    assert.ok(decoded.equals(fs.readFileSync(full)), file + ' 内联字节必须与源文件逐字节一致');
   }
   assert.ok(total <= ASSETS_TOTAL_MAX, 'assets/dino 总量超 ≤86,000B：' + total + ' bytes');
   assert.ok(total > 0, 'assets/dino 不得为空');
-  assert.ok(max.bytes <= SINGLE_ASSET_MAX, '最大单只超 ≤6,000B：' + max.file + '=' + max.bytes);
+  assert.equal(Object.keys(DinoAssets).length, files.length, 'DinoAssets 键数必须等于 assets/dino 文件数（无缺失/无多余）');
 });
 
-test('TH-10 体积/行数：首屏（index+css+脚本+assets/dino/*.webp）≤260KiB（Lead 2026-12-23 修订；旧 200KiB/内联 sprite≤60KB/每 symbol≤3KB 口径废弃）、assets≤86,000B、单只≤6,000B；src/**/*.js 与 index.html 单文件 ≤500 行', function () {
-  // Lead 2026-12-23 裁决（v3 真 3D 素材）：首屏未压缩口径 = index.html + styles/*.css + 全部 <script src> + assets/dino/*.webp ≤ 260 KiB（266,240B）；
-  // 旧 200KiB（Lead 2026-12-22 修订）与内联 sprite ≤60KB / 每 symbol ≤3KB / viewBox 64 口径随 v3 废弃（无内联矢量 sprite，素材为本地 WebP）。
+test('TH-10 体积/行数：首屏（index+css+全部 script，含内联 WebP data URI）≤300KiB（Lead 2026-12-23 修订；旧 260KiB/200KiB/内联 sprite 口径废弃）、assets 源文件≤86,000B/单只≤6,000B/19 个；src/**/*.js 与 index.html 单文件 ≤500 行', function () {
+  // Lead 2026-12-23 裁决（v4 兼容性修复）：DSH HTML 预览 blob/沙箱无法加载相对图片 →
+  // 19 张 WebP 以 base64 data URI 内联进 src/dino-assets.js；首屏未压缩口径 = index.html + styles/*.css + 全部 <script src>（含 dino-assets.js 内联数据）≤ 300 KiB（307,200B）；
+  // 旧 260KiB（Lead 2026-12-23 v3，含 assets 外部文件）/200KiB（2026-12-22）/内联 sprite ≤60KB/每 symbol ≤3KB 口径废弃；assets/dino 源文件保留并单独校验 ≤86,000B。
   const scripts = scriptSrcs();
   const cssFiles = listFilesRecursive(path.join(ROOT, 'styles'), function (f) { return f.endsWith('.css'); });
   const indexBytes = Buffer.byteLength(HTML_RAW, 'utf8');
@@ -343,24 +346,26 @@ test('TH-10 体积/行数：首屏（index+css+脚本+assets/dino/*.webp）≤26
   for (const css of cssFiles) cssBytes += fs.statSync(css).size;
   let scriptBytes = 0;
   for (const script of scripts) scriptBytes += fs.statSync(path.join(ROOT, script)).size;
-  const assetsBytes = assetBytesTotal();
-  const firstScreenBytes = indexBytes + cssBytes + scriptBytes + assetsBytes;
+  const dinoAssetsBytes = fs.statSync(path.join(SRC_DIR, 'dino-assets.js')).size;
+  assert.ok(scripts.indexOf('src/dino-assets.js') !== -1, '首屏统计必须含 src/dino-assets.js（内联 data URI）');
+  const firstScreenBytes = indexBytes + cssBytes + scriptBytes;
   assert.ok(
-    firstScreenBytes <= BUDGET_FIRST_SCREEN_V3,
-    '首屏未压缩体积（含 assets/dino/*.webp）超预算（Lead 2026-12-23 修订为 260KiB）：' + firstScreenBytes + ' bytes > ' + BUDGET_FIRST_SCREEN_V3 +
-      '（index ' + indexBytes + ' + css ' + cssBytes + ' + scripts ' + scriptBytes + ' + assets ' + assetsBytes + '）'
+    firstScreenBytes <= 300 * 1024,
+    '首屏未压缩体积（index+css+全部 script，含内联 data URI）超预算（Lead 2026-12-23 修订为 300KiB）：' + firstScreenBytes + ' bytes > ' + (300 * 1024) +
+      '（index ' + indexBytes + ' + css ' + cssBytes + ' + scripts ' + scriptBytes + '，其中 dino-assets.js ' + dinoAssetsBytes + '）'
   );
 
-  // 素材预算：19 个 webp；总 ≤86,000B；单只 ≤6,000B
+  // 素材源文件预算（不重复计入首屏；运行时用内联副本）：19 个 webp；总 ≤86,000B；单只 ≤6,000B
   const files = assetFiles();
   assert.equal(files.length, ASSET_COUNT, 'assets/dino 必须恰 19 个 .webp，实际 ' + files.length);
+  const assetsBytes = assetBytesTotal();
   assert.ok(assetsBytes <= ASSETS_TOTAL_MAX, 'assets/dino 总量超 ≤86,000B：' + assetsBytes + ' bytes');
   for (const file of files) {
     const size = fs.statSync(path.join(ASSETS_DIR, file)).size;
     assert.ok(size <= SINGLE_ASSET_MAX, file + ' 超单只 ≤6,000B：' + size);
   }
 
-  // 单文件 ≤500 行：src 下所有 JS + index.html（render.js 499 行临界）
+  // 单文件 ≤500 行：src 下所有 JS（含 dino-assets.js）+ index.html（render.js 499 行临界）
   const jsFiles = listFilesRecursive(SRC_DIR, function (f) { return f.endsWith('.js'); });
   const overLimit = [];
   for (const file of jsFiles.concat([INDEX_PATH])) {
@@ -369,48 +374,85 @@ test('TH-10 体积/行数：首屏（index+css+脚本+assets/dino/*.webp）≤26
   }
   assert.deepEqual(overLimit, [], '单文件超过 500 行：' + overLimit.join(', '));
   assert.ok(fs.readFileSync(INDEX_PATH, 'utf8').split('\n').length <= 500, 'index.html 必须 ≤500 行');
-
-  // assets 随仓库归档/干净副本可加载：index 引用的素材文件均存在
-  for (const ref of assetImageRefs()) {
-    assert.ok(fs.existsSync(path.join(ROOT, ref)), 'index 引用的素材不存在（归档缺失？）: ' + ref);
-  }
+  assert.ok(fs.readFileSync(path.join(SRC_DIR, 'render.js'), 'utf8').split('\n').length <= 500, 'render.js 必须 ≤500 行');
+  assert.ok(fs.readFileSync(path.join(SRC_DIR, 'dino-assets.js'), 'utf8').split('\n').length <= 500, 'dino-assets.js 必须 ≤500 行');
 });
 
-test('TH-03/SYM-03/TH-10 菜单与图鉴 3D 素材静态：.title__mascot 64px + aria-hidden + <use #mascot-jiao> + h1 文本=恐龙翻翻乐；.dex-slot__art 解锁 64px/锁定 44px；glyph-view 仍 <use> 不改', function () {
+test('TH-03/SYM-03/TH-10 菜单/图鉴/glyph-view 内联图片字形静态：.title__mascot img(data-dino=mascot-jiao; alt=""; aria-hidden; draggable=false)+64px；.dex-empty__art img；h1=恐龙翻翻乐；glyph-view 创建 <img class="glyph__img"> 读 MM.DinoAssets + data-glyph-ref + 缺图兜底 "?" + emoji 保留 + 无 <use>/innerHTML；CSS .glyph__img object-fit:contain；.dex-slot__art 64px/锁定 44px', function () {
   const css = listFilesRecursive(path.join(ROOT, 'styles'), function (f) { return f.endsWith('.css'); })
     .map(function (f) { return fs.readFileSync(f, 'utf8'); }).join('\n');
 
-  // 菜单标题：h1 文本仍「恐龙翻翻乐」（mascot 为装饰 SVG，不计入文本）；角角 64px + aria-hidden + <use #mascot-jiao>
+  // 菜单标题：h1 文本仍「恐龙翻翻乐」；角角为 <img data-dino> 装饰（64px + aria-hidden + alt=""）
   const h1 = HTML.match(/<h1\b[^>]*id="menu-title"[^>]*>([\s\S]*?)<\/h1>/);
   assert.ok(h1, 'index 必须含 #menu-title h1');
   const h1Text = h1[1].replace(/<[^>]+>/g, '').replace(/\s+/g, '');
-  assert.equal(h1Text, '恐龙翻翻乐', 'h1 文本必须仍为「恐龙翻翻乐」（v3 移除 🦕 emoji，改为 .title__mascot 装饰 SVG）');
-  const mascotTag = HTML.match(/<svg\b[^>]*class="[^"]*\btitle__mascot\b[^"]*"[^>]*>/);
-  assert.ok(mascotTag, 'index 必须含 .title__mascot（菜单角角 64px 装饰）');
+  assert.equal(h1Text, '恐龙翻翻乐', 'h1 文本必须仍为「恐龙翻翻乐」（.title__mascot 为装饰 img，不计文本）');
+  const mascotTag = HTML.match(/<img\b[^>]*class="[^"]*\btitle__mascot\b[^"]*"[^>]*>/);
+  assert.ok(mascotTag, 'index 必须含 <img class="title__mascot">（菜单角角，v4 去 sprite/<use>）');
+  assert.match(mascotTag[0], /data-dino="mascot-jiao"/, '.title__mascot 必须 data-dino="mascot-jiao"（由 DinoAssets 注入 data URI）');
+  assert.match(mascotTag[0], /alt=""/, '.title__mascot 必须 alt=""（装饰图）');
   assert.match(mascotTag[0], /aria-hidden="true"/, '.title__mascot 必须 aria-hidden="true"');
-  const mascotBlock = HTML.match(/<svg\b[^>]*class="[^"]*\btitle__mascot\b[^"]*"[^>]*>[\s\S]*?<\/svg>/);
-  assert.ok(mascotBlock && /<use\b[^>]*href="#mascot-jiao"/.test(mascotBlock[0]), '.title__mascot 必须通过 <use href="#mascot-jiao"> 引用角角');
+  assert.match(mascotTag[0], /draggable="false"/, '.title__mascot 必须 draggable="false"');
+  assert.equal(/\bsrc="assets\//.test(mascotTag[0]), false, '.title__mascot 不得静态引用 assets/ 相对路径（DSH 预览/沙箱加载不到）');
+  assert.equal(/\bsrc=/.test(mascotTag[0]), false, '.title__mascot 静态不应写 src（由 DinoAssets 自动注入 data URI）');
+
+  // 图鉴空态：<img class="dex-empty__art" data-dino="mascot-jiao" …>
+  const dexEmptyTag = HTML.match(/<img\b[^>]*class="[^"]*\bdex-empty__art\b[^"]*"[^>]*>/);
+  assert.ok(dexEmptyTag, '图鉴空态必须为 <img class="dex-empty__art">（v4 去 sprite/<use>）');
+  assert.match(dexEmptyTag[0], /data-dino="mascot-jiao"/, '.dex-empty__art 必须 data-dino="mascot-jiao"');
+  assert.match(dexEmptyTag[0], /alt=""/, '.dex-empty__art 必须 alt=""');
+  assert.match(dexEmptyTag[0], /aria-hidden="true"/, '.dex-empty__art 必须 aria-hidden="true"');
+  assert.match(dexEmptyTag[0], /draggable="false"/, '.dex-empty__art 必须 draggable="false"');
+  assert.equal(/\bsrc="assets\//.test(dexEmptyTag[0]), false, '.dex-empty__art 不得静态引用 assets/ 相对路径');
+
+  // CSS：mascot 64px；dex-empty/dex-slot art；.glyph__img object-fit:contain（卡片/图鉴）
   const titleCss = css.match(/\.title__mascot\s*\{[^}]*\}/);
   assert.ok(titleCss, 'CSS 必须定义 .title__mascot');
   assert.match(titleCss[0], /width:\s*64px/, '.title__mascot 宽必须 64px');
   assert.match(titleCss[0], /height:\s*64px/, '.title__mascot 高必须 64px');
-
-  // 图鉴：解锁 art 64px（v3：54→64）；锁定 art 44px
+  assert.match(titleCss[0], /object-fit:\s*contain/, '.title__mascot 必须 object-fit:contain（适配 img）');
   const artCss = css.match(/\.dex-slot__art\s*\{[^}]*\}/);
   assert.ok(artCss, 'CSS 必须定义 .dex-slot__art');
-  assert.match(artCss[0], /width:\s*64px/, '.dex-slot__art 解锁宽必须 64px（v3：54→64）');
+  assert.match(artCss[0], /width:\s*64px/, '.dex-slot__art 解锁宽必须 64px');
   assert.match(artCss[0], /height:\s*64px/, '.dex-slot__art 解锁高必须 64px');
   const lockedCss = css.match(/\.dex-slot\.is-locked\s+\.dex-slot__art\s*\{[^}]*\}/);
   assert.ok(lockedCss, 'CSS 必须定义 .dex-slot.is-locked .dex-slot__art');
   assert.match(lockedCss[0], /width:\s*44px/, '锁定态 .dex-slot__art 宽必须 44px');
   assert.match(lockedCss[0], /height:\s*44px/, '锁定态 .dex-slot__art 高必须 44px');
+  const emptyArtCss = css.match(/\.dex-empty__art\s*\{[^}]*\}/);
+  assert.ok(emptyArtCss, 'CSS 必须定义 .dex-empty__art（img 适配）');
+  assert.match(emptyArtCss[0], /object-fit:\s*contain/, '.dex-empty__art 必须 object-fit:contain');
+  const cardGlyphCss = css.match(/\.card__symbol\s+\.glyph__img\s*\{[^}]*\}/);
+  assert.ok(cardGlyphCss, 'CSS 必须定义 .card__symbol .glyph__img');
+  assert.match(cardGlyphCss[0], /object-fit:\s*contain/, '卡片 .glyph__img 必须 object-fit:contain');
+  const dexGlyphCss = css.match(/\.dex-slot__art\s+\.glyph__img\s*\{[^}]*\}/);
+  assert.ok(dexGlyphCss, 'CSS 必须定义 .dex-slot__art .glyph__img');
+  assert.match(dexGlyphCss[0], /object-fit:\s*contain/, '图鉴 .glyph__img 必须 object-fit:contain');
 
-  // 图鉴空态/解锁仍走 sprite <use>（不改 glyph-view/<use> 路线）；index 不用 <img> 直接加载素材
-  assert.match(HTML, /class="dex-empty__art"[^>]*>[\s\S]*?<use\b[^>]*href="#mascot-jiao"/, '图鉴空态必须仍 <use href="#mascot-jiao">');
-  assert.equal(/<img\b/i.test(HTML), false, 'index 不得用 <img> 直接加载素材（统一 <symbol><image> + <use>）');
-  const srcText = listFilesRecursive(SRC_DIR, function (f) { return f.endsWith('.js'); })
-    .map(function (f) { return fs.readFileSync(f, 'utf8'); }).join('\n');
-  assert.equal(srcText.includes('assets/dino'), false, 'src 不得直接引用 assets/dino（素材引用仅 index.html 的 <symbol><image>）');
+  // glyph-view：创建 <img class="glyph__img" src=data URI data-glyph-ref=… alt="" aria-hidden draggable=false>；读 DinoAssets；缺图 '?'；emoji 保留；无 <use>/innerHTML
+  const gv = fs.readFileSync(path.join(SRC_DIR, 'glyph-view.js'), 'utf8');
+  const gvNo = stripJsComments(gv);
+  assert.ok(/createElement\(\s*['"]img['"]\s*\)/.test(gvNo), 'glyph-view 必须 createElement("img") 创建图片字形');
+  assert.ok(gvNo.includes("'glyph__img'") || gvNo.includes('"glyph__img"'), 'glyph-view 必须设置 class="glyph__img"');
+  assert.ok(gvNo.includes('DinoAssets'), 'glyph-view 必须读取 MM.DinoAssets 内联映射');
+  assert.ok(gvNo.includes('data-glyph-ref'), 'glyph-view 必须写 data-glyph-ref');
+  assert.ok(/setAttribute\(\s*['"]alt['"]\s*,\s*['"]['"]\s*\)/.test(gvNo), 'glyph-view img 必须 alt=""');
+  assert.ok(gvNo.includes('aria-hidden'), 'glyph-view img 必须 aria-hidden="true"');
+  assert.ok(gvNo.includes('draggable'), 'glyph-view img 必须 draggable="false"');
+  assert.ok(/createTextNode\(\s*['"]\?['"]\s*\)/.test(gvNo), 'glyph-view 缺资产兜底必须渲染 "?"');
+  assert.ok(gvNo.includes('glyphText') && gvNo.includes('createTextNode'), 'glyph-view emoji 路径必须保留（文本节点）');
+  assert.equal(/createElementNS/.test(gvNo), false, 'glyph-view 不得再使用 createElementNS（v4 去 SVG/<use>）');
+  assert.equal(/['"]use['"]/.test(gvNo), false, 'glyph-view 不得再创建 <use>');
+  assert.equal(/xlink:href/.test(gvNo), false, 'glyph-view 不得再写 xlink:href');
+  assert.equal(/innerHTML/.test(gvNo), false, 'glyph-view 不得使用 innerHTML');
+  assert.equal(/assets\/dino|\.webp/.test(gvNo), false, 'glyph-view 不得引用 assets/ 或 .webp 路径（应使用 DinoAssets 内联 data URI）');
+  assert.equal(/data:image/.test(gvNo), false, 'glyph-view 不得硬编码 data URI（统一从 MM.DinoAssets 取）');
+
+  // index/src 运行时不引用外部 assets 路径（assets 仅作源文件保留）
+  assert.equal(/<img\b[^>]*\bsrc="assets\//i.test(HTML), false, 'index 不得以 <img src="assets/…"> 加载素材（DSH 预览不可用）');
+  const srcJoined = listFilesRecursive(SRC_DIR, function (f) { return f.endsWith('.js'); })
+    .map(function (f) { return stripJsComments(fs.readFileSync(f, 'utf8')); }).join('\n');
+  assert.equal(srcJoined.includes('assets/dino'), false, 'src 运行时不得引用 assets/dino（素材已内联进 dino-assets.js）');
 });
 
 test('TH-10/REG-05 依赖与键：新 core 模块 Node 可 require；无 mm.v1.dino.*；STORAGE_KEYS 仍两键；mm.v1.dex 仅由 dex.js 定义、未进 config', function () {

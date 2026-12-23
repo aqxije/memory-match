@@ -294,9 +294,10 @@ test('AC-58/REG-06 M8 未交付（N/A）护栏：M8-01..06 标 N/A 且不在 [L]
       else if (entry.name.endsWith('.js')) jsFiles.push(full);
     }
   })(path.join(ROOT, 'src'));
-  const joined = html + '\n' + jsFiles.map(function (f) {
+  const joined = (html + '\n' + jsFiles.map(function (f) {
     return fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
-  }).join('\n');
+  }).join('\n')).replace(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g, 'data:image/webp;base64,<inline>') // v4：内联 base64 不参与 M8 N/A 关键词扫描（避免随机子串误报）;
+
   for (const needle of ['今日挑战', '今日最佳', 'mm.v1.daily', 'src/core/daily.js', 'core/daily.js', 'Daily', 'createRng', 'initialDifficulty']) {
     assert.equal(joined.includes(needle), false, 'M8 未交付：index/src 不得残留 ' + needle);
   }

@@ -257,27 +257,59 @@ test('S-05/Q-11 styles 无外部 URL 引用（零外部请求）', function () {
   }
 });
 
-test('S-05/Q-11/TH-10/SYM-03 v3 本地素材相对引用：index 素材 href 均为相对 assets/dino/*.webp（无 http(s)/data:/协议相对/javascript:）；引用文件均存在；assets/dino 仅 19 个 WebP 且非 HTML/脚本', function () {
+test('S-05/Q-11/TH-10/SYM-03 v4 内联素材 data URI 约束：data:image/webp;base64, 仅允许在 src/dino-assets.js（19 条且与 assets/dino 源文件逐字节一致）；index/src 无外链/协议相对/javascript:、无 assets/dino 运行时引用、index 无 data:；assets 源文件保留 19 个 WebP 非 HTML/脚本', function () {
   const indexHtml = stripHtmlComments(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'));
+  // index：仅本地相对 styles/src/# 引用；无外链/协议相对/data:/javascript:；无 assets/ 运行时引用
   const attrs = [];
   const re = /\b(?:href|src)="([^"]+)"/g;
   let m;
   while ((m = re.exec(indexHtml)) !== null) attrs.push(m[1]);
   assert.ok(attrs.length > 0, 'index 应含 href/src 引用');
   for (const value of attrs) {
-    assert.equal(/^(?:https?:)?\/\//.test(value), false, 'index 不得含外部/协议相对 URL 引用（w3 命名空间仅存在于 JS 常量，不在 index）: ' + value);
-    assert.equal(/^data:/i.test(value), false, 'index 不得用 data: 内嵌素材（应引用本地 assets/dino/*.webp）: ' + value.slice(0, 40));
+    assert.equal(/^(?:https?:)?\/\//.test(value), false, 'index 不得含外部/协议相对 URL 引用: ' + value);
+    assert.equal(/^data:/i.test(value), false, 'index 不得内联 data: URI（素材由 src/dino-assets.js 注入）: ' + value.slice(0, 40));
     assert.equal(/^javascript:/i.test(value), false, 'index 不得含 javascript: URL: ' + value.slice(0, 40));
+    const allowed = value.charAt(0) === '#' || value.indexOf('styles/') === 0 || value.indexOf('src/') === 0;
+    assert.equal(allowed, true, 'index 的 href/src 仅允许 #/styles//src/ 本地相对引用: ' + value);
   }
-  const assetRefs = attrs.filter(function (v) { return v.indexOf('assets/') === 0; });
-  assert.equal(assetRefs.length, 19, 'index 必须恰 19 个 assets/ 引用（19 张 WebP 图片精灵）；实际 ' + assetRefs.length);
-  for (const ref of assetRefs) {
-    assert.match(ref, /^assets\/dino\/[a-z0-9-]+\.webp$/, '素材引用必须为本地相对 assets/dino/*.webp: ' + ref);
-    assert.ok(fs.existsSync(path.join(ROOT, ref)), '素材引用文件不存在（归档缺失？）: ' + ref);
+  assert.equal(indexHtml.includes('assets/'), false, 'index 不得含 assets/ 运行时引用（DSH 预览 blob/沙箱加载不到相对图片）');
+  assert.equal(/\bdata:[a-z]/i.test(indexHtml), false, 'index 不得含 data: URI（静态 img 仅 data-dino）');
+
+  // src：data: 仅允许出现在 src/dino-assets.js，且仅 data:image/webp;base64,；无外链/协议相对/javascript:/assets 运行时引用
+  const jsFiles = listFilesRecursive(SRC_DIR, function (file) { return file.endsWith('.js'); });
+  const dinoAssetsFile = path.join(SRC_DIR, 'dino-assets.js');
+  assert.ok(fs.existsSync(dinoAssetsFile), 'src/dino-assets.js 必须存在');
+  let dataCountTotal = 0;
+  for (const file of jsFiles) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const source = stripJsComments(raw);
+    const relFile = rel(file);
+    assert.equal(/javascript:/i.test(source), false, relFile + ' 不得含 javascript: URL');
+    assert.equal(/(?:^|[^a-z])assets\/dino/.test(source), false, relFile + ' 运行时不得引用 assets/dino（素材应内联；assets 仅作源文件保留）');
+    const dataTokens = source.match(/data:[a-z0-9+./;=,-]+/gi) || [];
+    dataCountTotal += dataTokens.length;
+    if (relFile === 'src/dino-assets.js') {
+      assert.equal(dataTokens.length, 19, 'src/dino-assets.js 必须恰含 19 个 data: URI');
+      for (const token of dataTokens) {
+        assert.ok(token.toLowerCase().indexOf('data:image/webp;base64,') === 0, 'src/dino-assets.js 仅允许 data:image/webp;base64,：' + token.slice(0, 40));
+      }
+      const external = raw.match(/https?:\/\//g) || [];
+      assert.deepEqual(external, [], 'src/dino-assets.js 不得含 http(s) 外链');
+    } else {
+      assert.deepEqual(dataTokens, [], relFile + ' 不得含 data: URI（仅 src/dino-assets.js 允许）');
+      const external = raw.match(/https?:\/\/[^\s"'<>)]+/g) || [];
+      const bad = external.filter(function (u) { return !/^https?:\/\/www\.w3\.org\//.test(u); });
+      assert.deepEqual(bad, [], relFile + ' 不得含外部 URL（w3 命名空间除外）: ' + bad.join(', '));
+    }
   }
-  // assets/dino 仅含 18 恐龙 + mascot-jiao 的 19 个 WebP；无 HTML/脚本伪装
+  assert.equal(dataCountTotal, 19, '全仓 data: URI 应恰 19 条（全部在 src/dino-assets.js）');
+  // 现有 S-05 全仓外部 URL 扫描（w3 白名单）已覆盖 index/src；此处确认 base64 不会误报（无 http(s):// / 括号等）
+  assert.equal(/https?:\/\//.test(fs.readFileSync(dinoAssetsFile, 'utf8')), false, 'dino-assets.js base64 不得含 http(s) 误报');
+
+  // assets/dino 源文件保留：19 个 WebP（18 物种 + mascot-jiao）；非 HTML/脚本伪装
   const Catalog = require('../src/core/catalog.js');
   const assetsDir = path.join(ROOT, 'assets', 'dino');
+  assert.ok(fs.existsSync(assetsDir), 'assets/dino 源文件目录必须保留（干净副本含 assets）');
   const files = fs.readdirSync(assetsDir).sort();
   const expected = Catalog.SPECIES.map(function (s) { return s.id + '.webp'; }).concat(['mascot-jiao.webp']).sort();
   assert.deepEqual(files, expected, 'assets/dino 应仅含 19 个 WebP（18 物种 + mascot-jiao），无多余文件/脚本/HTML');
