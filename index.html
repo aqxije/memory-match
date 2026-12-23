@@ -12,36 +12,13 @@
   <link rel="stylesheet" href="styles/motion.css">
 </head>
 <body>
-<!-- SPRITE:START（T12 v3 3D 素材：19 张本地 144px WebP；symbol viewBox 128；经 <use> 引用，不改调用） -->
-<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
-<symbol id="dino-trex" viewBox="0 0 128 128"><image href="assets/dino/trex.webp" width="128" height="128"/></symbol>
-<symbol id="dino-triceratops" viewBox="0 0 128 128"><image href="assets/dino/triceratops.webp" width="128" height="128"/></symbol>
-<symbol id="dino-stego" viewBox="0 0 128 128"><image href="assets/dino/stego.webp" width="128" height="128"/></symbol>
-<symbol id="dino-brachio" viewBox="0 0 128 128"><image href="assets/dino/brachio.webp" width="128" height="128"/></symbol>
-<symbol id="dino-ankylo" viewBox="0 0 128 128"><image href="assets/dino/ankylo.webp" width="128" height="128"/></symbol>
-<symbol id="dino-para" viewBox="0 0 128 128"><image href="assets/dino/para.webp" width="128" height="128"/></symbol>
-<symbol id="dino-raptor" viewBox="0 0 128 128"><image href="assets/dino/raptor.webp" width="128" height="128"/></symbol>
-<symbol id="dino-pachy" viewBox="0 0 128 128"><image href="assets/dino/pachy.webp" width="128" height="128"/></symbol>
-<symbol id="dino-maiasaura" viewBox="0 0 128 128"><image href="assets/dino/maiasaura.webp" width="128" height="128"/></symbol>
-<symbol id="dino-oviraptor" viewBox="0 0 128 128"><image href="assets/dino/oviraptor.webp" width="128" height="128"/></symbol>
-<symbol id="dino-spino" viewBox="0 0 128 128"><image href="assets/dino/spino.webp" width="128" height="128"/></symbol>
-<symbol id="dino-allo" viewBox="0 0 128 128"><image href="assets/dino/allo.webp" width="128" height="128"/></symbol>
-<symbol id="dino-theri" viewBox="0 0 128 128"><image href="assets/dino/theri.webp" width="128" height="128"/></symbol>
-<symbol id="dino-diplo" viewBox="0 0 128 128"><image href="assets/dino/diplo.webp" width="128" height="128"/></symbol>
-<symbol id="dino-iguanodon" viewBox="0 0 128 128"><image href="assets/dino/iguanodon.webp" width="128" height="128"/></symbol>
-<symbol id="dino-plateo" viewBox="0 0 128 128"><image href="assets/dino/plateo.webp" width="128" height="128"/></symbol>
-<symbol id="dino-dilo" viewBox="0 0 128 128"><image href="assets/dino/dilo.webp" width="128" height="128"/></symbol>
-<symbol id="dino-cerato" viewBox="0 0 128 128"><image href="assets/dino/cerato.webp" width="128" height="128"/></symbol>
-<symbol id="mascot-jiao" viewBox="0 0 128 128"><image href="assets/dino/mascot-jiao.webp" width="128" height="128"/></symbol>
-</svg>
-<!-- SPRITE:END -->
   <div class="app" id="app">
     <main class="app__main" id="main">
 
       <!-- 菜单 -->
       <section id="screen-menu" class="screen screen--menu" aria-labelledby="menu-title">
         <header class="menu-head">
-          <h1 id="menu-title" class="title title--with-mascot"><svg class="title__mascot" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#mascot-jiao"/></svg>恐龙翻翻乐</h1>
+          <h1 id="menu-title" class="title title--with-mascot"><img class="title__mascot" data-dino="mascot-jiao" alt="" aria-hidden="true" draggable="false">恐龙翻翻乐</h1>
           <p class="subtitle">翻开恐龙蛋，记住它在哪里</p>
         </header>
         <div class="diff-list" role="group" aria-label="选择难度">
@@ -196,7 +173,7 @@
           </div>
           <div class="dex-body">
             <div id="dex-empty" class="dex-empty" hidden>
-            <svg class="dex-empty__art" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#mascot-jiao"/></svg>
+            <img class="dex-empty__art" data-dino="mascot-jiao" alt="" aria-hidden="true" draggable="false">
             <p>还没有发现恐龙，去翻翻蛋吧！</p>
           </div>
             <p id="dex-allfound" class="dex-allfound" hidden>18 种恐龙全部发现啦！</p>
@@ -249,6 +226,7 @@
   <script src="src/storage.js"></script>
   <script src="src/audio.js"></script>
   <script src="src/fx.js"></script>
+  <script src="src/dino-assets.js"></script>
   <script src="src/glyph-view.js"></script>
   <script src="src/render.js"></script>
   <script src="src/hint-view.js"></script>

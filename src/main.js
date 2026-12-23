@@ -22,6 +22,9 @@
         if (!MM.Core[name]) { missing.push('MM.Core.' + name); }
       });
     }
+    if (!MM || !MM.DinoAssets) {
+      missing.push('MM.DinoAssets');
+    }
     if (!MM || !MM.Platform) {
       missing.push('MM.Platform');
     } else {

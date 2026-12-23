@@ -1,10 +1,8 @@
-/* MM · glyph 渲染（IIFE，浏览器；SVG <use> + emoji 文本；无 innerHTML） */
+/* MM · glyph 渲染（IIFE，浏览器；内联 WebP data URI <img> + emoji 文本；无 innerHTML） */
 (function (root) {
   'use strict';
   root.MM = root.MM || {};
   root.MM.Platform = root.MM.Platform || {};
-  var SVG_NS = 'http://www.w3.org/2000/svg';
-  var XLINK_NS = 'http://www.w3.org/1999/xlink';
 
   // 从 glyph 对象或字符串提取要显示的文本（emoji 面 / 兼容旧字符串）
   function glyphText(glyph) {
@@ -17,27 +15,37 @@
     while (container.firstChild) { container.removeChild(container.firstChild); }
   }
 
-  // 写入容器：SVG 面 → createElementNS('svg') + <use href="#ref">（同时写 xlink:href 兼容 Safari 15）；
-  // emoji 面 → 文本节点；均不触碰 innerHTML。
+  function assetSrc(ref) {
+    var map = root.MM && root.MM.DinoAssets;
+    return (map && typeof map[ref] === 'string') ? map[ref] : '';
+  }
+
+  // 写入容器：恐龙面 → <img src="data:image/webp;base64,…">（内联，file:// / http / 沙箱 blob 预览 /
+  // 手机与电脑浏览器均可显示）；emoji 面 → 文本节点；缺图兜底 '?'；均不触碰 innerHTML。
   function apply(container, glyph) {
     if (!container) { return; }
     if (glyph && glyph.kind === 'svg') {
       var ref = String(glyph.ref || '');
+      var src = assetSrc(ref);
       var first = container.firstChild;
-      if (first && first.nodeType === 1 && first.tagName.toLowerCase() === 'svg' &&
-          first.getAttribute('data-glyph-ref') === ref && !first.nextSibling) { return; }
+      if (src) {
+        if (first && first.nodeType === 1 && first.tagName.toLowerCase() === 'img' &&
+            first.getAttribute('data-glyph-ref') === ref && first.getAttribute('src') === src && !first.nextSibling) { return; }
+        clear(container);
+        var img = container.ownerDocument.createElement('img');
+        img.className = 'glyph__img';
+        img.setAttribute('src', src);
+        img.setAttribute('alt', '');
+        img.setAttribute('aria-hidden', 'true');
+        img.setAttribute('draggable', 'false');
+        img.setAttribute('data-glyph-ref', ref);
+        container.appendChild(img);
+        return;
+      }
+      var node0 = container.firstChild;
+      if (node0 && node0.nodeType === 3 && !node0.nextSibling && container.textContent === '?') { return; }
       clear(container);
-      var doc = container.ownerDocument;
-      var svg = doc.createElementNS(SVG_NS, 'svg');
-      svg.setAttribute('viewBox', '0 0 64 64');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.setAttribute('focusable', 'false');
-      svg.setAttribute('data-glyph-ref', ref);
-      var use = doc.createElementNS(SVG_NS, 'use');
-      use.setAttribute('href', '#' + ref);
-      use.setAttributeNS(XLINK_NS, 'xlink:href', '#' + ref);
-      svg.appendChild(use);
-      container.appendChild(svg);
+      container.appendChild(container.ownerDocument.createTextNode('?'));
       return;
     }
     var text = glyphText(glyph);
