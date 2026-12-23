@@ -2,12 +2,12 @@
 
 一个**双击即玩、零依赖、零网络**的恐龙主题记忆配对网页小游戏，面向儿童（4–10 岁）：翻开恐龙蛋、把恐龙和它的宝贝配成一对，孵出 18 种恐龙收进图鉴；训练记忆力、专注力与耐心。
 
-- 纯原生 HTML + CSS + JavaScript，**无构建、无第三方依赖、无 CDN、无外链图片/音频/字体**（18 只恐龙与吉祥物角角为本地 WebP 图片精灵 `assets/dino/`，其余是 emoji 与 WebAudio 合成音效）
+- 纯原生 HTML + CSS + JavaScript，**无构建、无第三方依赖、无 CDN、无外链图片/音频/字体**（18 只恐龙与吉祥物角角为**内联 WebP 图片**：`assets/dino/*.webp` 经 base64 内联进 `src/dino-assets.js`；页面运行时零图片请求、自包含；其余是 emoji 与 WebAudio 合成音效）
 - 逻辑核心为 UMD 双模式：浏览器挂 `window.MM.Core.*`，Node 可直接 `require`（自动化测试用）
 - 双击 `index.html`（`file://`）即可完整游玩；也可用任意静态服务器打开
 - 主题：恐龙（森林绿 / 火山橙 / 沙土黄 / 蛋壳米白），主名《恐龙翻翻乐》，副标「翻开恐龙蛋，记住它在哪里」
 
-> 本版交付：**恐龙主题换皮 + 经典配对 + 恐龙图鉴（M1）+ 关联配对「恐龙找蛋」（M3，D1–D3）**；**v3 美术**：18 只恐龙与吉祥物「角角」使用真 3D 渲染素材（用户提供的 17 张自然配色概念稿 + 参考图三角龙 → 144px 本地 WebP，`assets/dino/`），主菜单标题旁角角 64px、图鉴恐龙图 64px；每日挑战「今日挑战」（M8）为套餐 A 的可选尾项，**本版未交付**（不出现入口、不建 `daily.js`、不使用 `mm.v1.daily`；后续版本可追加）。
+> 本版交付：**恐龙主题换皮 + 经典配对 + 恐龙图鉴（M1）+ 关联配对「恐龙找蛋」（M3，D1–D3）**；**v3 美术**：18 只恐龙与吉祥物「角角」使用真 3D 渲染素材（用户提供的 17 张自然配色概念稿 + 参考图三角龙 → 144px WebP）；**v4 兼容性修复**：素材改为**内联 WebP data URI + `<img>`**（`assets/dino/*.webp` → `src/dino-assets.js`；去掉 SVG sprite/`<use>`），**DSH HTML 预览器（blob/沙箱 iframe）、手机浏览器、电脑浏览器、`file://` 与本地 HTTP 均可正常显示**；主菜单标题旁角角 64px、图鉴恐龙图 64px；首屏预算修订为 **300 KiB**（实测 ≈285.8 KiB）。每日挑战「今日挑战」（M8）为套餐 A 的可选尾项，**本版未交付**（不出现入口、不建 `daily.js`、不使用 `mm.v1.daily`；后续版本可追加）。
 
 ---
 
@@ -55,7 +55,7 @@ python3 -m http.server 8000
 
 ### 1. 经典配对（默认，规则与 v1 完全一致）
 
-1. 开局时所有卡片背面朝上（恐龙蛋）；每局从 24 个符号（18 种恐龙 3D 图片精灵 + 6 个环境 emoji）中随机抽取若干**互不相同**的符号，每个符号生成 2 张牌并随机洗牌。
+1. 开局时所有卡片背面朝上（恐龙蛋）；每局从 24 个符号（18 种恐龙 3D 内联图片 + 6 个环境 emoji）中随机抽取若干**互不相同**的符号，每个符号生成 2 张牌并随机洗牌。
 2. 每次最多翻开 2 张牌：
    - 翻开第 1 张：不计步数；**本局第一次翻牌时开始计时**。
    - 翻开第 2 张：立即进入判定锁（LOCKED），步数 +1，随后判定。
@@ -155,12 +155,12 @@ python3 -m http.server 8000
 
 ## 恐龙、符号与主题
 
-- **S3 符号方案**：经典池共 24 个符号 = **18 种恐龙（本地 WebP 图片精灵）+ 6 个环境面（emoji）**，保留原有 24 符号池规格；D4（18 对）从 24 个符号中抽取 18 个互不相同的符号。
+- **S3 符号方案**：经典池共 24 个符号 = **18 种恐龙（内联 WebP 图片）+ 6 个环境面（emoji）**，保留原有 24 符号池规格；D4（18 对）从 24 个符号中抽取 18 个互不相同的符号。
 - 6 个环境面：`🥚 恐龙蛋`（窃蛋龙）、`🌴 棕榈树`（腕龙）、`🌿 叶子`（剑龙）、`🐟 小鱼`（棘龙）、`🥩 肉排`（霸王龙）、`🦴 骨头`（异特龙）；既进入经典池，也作为 6 个关联面。
 - 4 个新增关联面（仅关联配对使用、不画图、不进经典池；emoji 面）：`🌸 小花`（三角龙）、`🛡️ 盾牌`（甲龙）、`🐾 脚印`（迅猛龙）、`🌾 草穗`（镰刀龙）。
 - 关联配对 10 对（固定顺序）：霸王龙↔🥩肉排、三角龙↔🌸小花、剑龙↔🌿叶子、腕龙↔🌴棕榈树、甲龙↔🛡️盾牌、迅猛龙↔🐾脚印、窃蛋龙↔🥚恐龙蛋、棘龙↔🐟小鱼、异特龙↔🦴骨头、镰刀龙↔🌾草穗。
 - 恐龙牌面为**艺术化、非科学复原**的儿童友好设计（粗描边、扁平剪影、轮廓 + 主特征 + 主色三重线索）；配色为艺术化色系，真实颜色科学家仍在研究。18 种均为真正的恐龙（不含翼龙、蛇颈龙、鱼龙）。
-- **图片精灵（v3 真 3D 素材）**：`index.html` 顶部静态 `<svg class="sprite" aria-hidden="true">` 内 18 个 `<symbol id="dino-<id>" viewBox="0 0 128 128"><image href="assets/dino/<id>.webp" width="128" height="128"/></symbol>` + 吉祥物 `mascot-jiao` → `mascot-jiao.webp`；`src/glyph-view.js` 仍用 `createElementNS` + `<use href="#dino-…">` 渲染（同时写 `xlink:href`），`aria-hidden`；**不使用 `innerHTML`**，无外部 URL/字体。素材为 `assets/dino/*.webp`（19 张 144×144、含 alpha 与柔影，共 84,504B）：17 只来自用户提供的「自然配色」3D 概念稿（`docs/art/reference/v3/`），三角龙/角角来自参考图 `docs/art/reference/triceratops-q-ref.png`；由 `docs/art/tools/prepare_3d_sprites.py` 自动抠奶油底→居中→压缩（原图不入仓，`docs/` 本地保留）。
+- **内联图片字形（v4 真 3D 素材）**：`src/dino-assets.js`（由 `docs/art/tools/prepare_3d_sprites.py` 生成，勿手改）含 19 个 `data:image/webp;base64,…`（18 恐龙 `dino-<id>` + `mascot-jiao`），`MM.DinoAssets` 映射；`src/glyph-view.js` 用 `document.createElement('img')` 渲染 `<img class="glyph__img" src="data:…" alt="" aria-hidden="true" draggable="false">`（emoji 面仍文本；缺资产兜底 `?`；**不使用 `innerHTML`**）；菜单标题旁与图鉴空态角角为 `<img data-dino="mascot-jiao" alt="" aria-hidden="true">`，由 `dino-assets.js` 自动注入 `src`。**不再使用内联 SVG sprite / `<use>` / `<image>`**（DSH 预览的 blob+沙箱 iframe 无法加载相对路径 `assets/dino/*.webp`，v3 因此出现空白卡片；v4 把图片内联进 JS，任何环境都能显示）。素材源文件 `assets/dino/*.webp`（19 张 144×144、含 alpha 与柔影，共 84,504B）保留用于再生成/校验：17 只来自用户「自然配色」3D 概念稿（`docs/art/reference/v3/`），三角龙/角角来自参考图；`docs/`/`reviews/` 本地保留，不入仓。
 - 18 种恐龙与内容：
 
 | # | id | 中文名 | 食性 | 年代 | 一句趣闻 |
@@ -184,8 +184,8 @@ python3 -m http.server 8000
 | 17 | dilo | 双脊龙 | 食肉 | 侏罗纪早期 | 头顶有两条高高的冠 |
 | 18 | cerato | 角鼻龙 | 食肉 | 侏罗纪晚期 | 鼻子上长着一个小角 |
 
-- **Emoji 版本说明**：游戏用到的环境/关联面 emoji 均为 **Emoji 11.0 及更早**（最晚的 🦴 骨头为 Emoji 11.0 / 2018，Android 9 / iOS 12.1+ 支持）；更旧的设备可能缺字显示为方框，属已知限制。恐龙牌面是本地 WebP 图片，不依赖 emoji 字体。
-- 主题视觉：森林绿 / 火山橙 / 沙土黄 / 蛋壳米白 / 天空蓝；恐龙蛋牌背（薄荷裂纹蛋，深色「?」对比度 9.46:1）；轻背景（远山/火山/蕨类剪影，纯 CSS/内联 SVG）；吉祥物小三角龙「角角」为 3D 渲染 WebP 精灵（参考用户概念稿；主菜单标题旁 64px、图鉴空态 84px、`aria-hidden`）；18 只恐龙为 3D 渲染 WebP 精灵（144px；自然配色概念稿 + 绿色参考三角龙）。
+- **Emoji 版本说明**：游戏用到的环境/关联面 emoji 均为 **Emoji 11.0 及更早**（最晚的 🦴 骨头为 Emoji 11.0 / 2018，Android 9 / iOS 12.1+ 支持）；更旧的设备可能缺字显示为方框，属已知限制。恐龙牌面是内联 WebP 图片，不依赖 emoji 字体。
+- 主题视觉：森林绿 / 火山橙 / 沙土黄 / 蛋壳米白 / 天空蓝；恐龙蛋牌背（薄荷裂纹蛋，深色「?」对比度 9.46:1）；轻背景（远山/火山/蕨类剪影，纯 CSS/内联 SVG）；吉祥物小三角龙「角角」为 3D 渲染内联图片（参考用户概念稿；主菜单标题旁 64px、图鉴空态 84px、`aria-hidden`）；18 只恐龙为 3D 渲染内联图片（144px 源图；自然配色概念稿 + 绿色参考三角龙）。
 - 音效：WebAudio 合成（无外部音频文件）：flip=蛋壳轻响、match=轻快双音、mismatch=温和低音、win=小号角庆祝、button=轻点、hatch=新发现叮咚（可选）；首次用户手势解锁；静音持久化；WebAudio 不可用/被拒时静默降级。
 
 ---
@@ -218,7 +218,7 @@ node --test tests/
   - 关联配对（牌组、判定、独立榜隔离、模式宿主、D4 限制、提示/文案纯函数）
   - （每日挑战 M8 未交付，故无 daily 测试；M8 专属的 `createRng`/`initialDifficulty` 接缝不保留）
   - 视图模型（glyph/aria/HUD 模式前缀/图鉴 VM/提示 VM/`resolveModal` 三态/文案函数）
-  - 工程/主题静态检查（脚本序↔boot 断言、图片精灵↔catalog/素材↔`assets/dino`、WebP/144×144/alpha/总量、体积/行数（含素材）、`STORAGE_KEYS` 两键、安全扫描、负向词范围）
+  - 工程/主题静态检查（脚本序↔boot 断言（含 `DinoAssets`）、内联数据 URI↔`assets/dino` 源文件逐字节一致、WebP/144×144/alpha/总量、内联图片字形/菜单角角/图鉴空态 `<img>`、体积/行数（含内联素材）、`STORAGE_KEYS` 两键、安全扫描、负向词范围）
 - 浏览器人工核验清单与证据归档见本地 `docs/arch/dino-verification.md` / `reviews/`（不随精简仓库上传）。
 - 测试辅助工具：`tests/helpers/`（fake-clock、fake-storage、seeded-rng、recorder、harness）。
 
@@ -227,8 +227,8 @@ node --test tests/
 ## 目录结构
 
 ```text
-index.html                 页面骨架 + 图片精灵 symbols（引用 assets/dino/*.webp）+ 按依赖顺序加载的经典 <script>（无 async / 无 ES module）
-assets/dino/               19 张 144×144 WebP 3D 恐龙素材（18 物种 + mascot-jiao，含 alpha/柔影，共 84,504B）
+index.html                 页面骨架（无内联图片 data、无 sprite；菜单/图鉴空态角角为 `<img data-dino>`）+ 按依赖顺序加载的经典 <script>（无 async / 无 ES module）
+assets/dino/               19 张 144×144 WebP 3D 恐龙素材源文件（18 物种 + mascot-jiao，含 alpha/柔影，共 84,504B；用于生成 src/dino-assets.js 与校验）
 styles/
   tokens.css               设计令牌（恐龙自然色板 / 字号阶梯 / 圆角 / 间距 / 动效时长）
   layout.css               页面布局、响应式、安全区、横屏适配
@@ -252,7 +252,8 @@ src/
   storage.js               localStorage 适配器（探测 + 内存降级）与键重定向 shim
   audio.js                 WebAudio 合成音效（首次手势解锁，静默降级）
   fx.js                    DOM + Web Animations 粒子（配对爆发 / 通关庆祝）
-  glyph-view.js            glyph 渲染（图片精灵 <use> / emoji；无 innerHTML）
+  dino-assets.js           【生成】19 张 3D 素材的 base64 data URI 映射（MM.DinoAssets；含 img[data-dino] 自动注入）；由素材管线生成
+  glyph-view.js            glyph 渲染（内联 WebP `<img>` / emoji；缺图兜底 `?`；无 innerHTML）
   render.js                DOM 渲染（消费视图模型、屏幕切换、焦点/弹层管理、卡片增量更新、排行榜）
   dex-view.js              图鉴浮层（18 槽、焦点陷阱、背景 inert、清空确认联动）
   hint-view.js             关联配对配对提示覆盖层（默认收起、非模态）
@@ -270,24 +271,24 @@ README.md                  本文件
 
 ## 技术说明
 
-- **零依赖、零构建、零网络**：无 `package.json`、无 `node_modules`、无打包器；不加载任何 CDN / Web Font / 外链图片 / 音频文件。恐龙与角角为本地 `assets/dino/*.webp`（19 张 144px，共 84KB；`<symbol><image href>`），环境/关联面为 emoji；音效全部由 WebAudio 振荡器 + 包络合成。
+- **零依赖、零构建、零网络、自包含**：无 `package.json`、无 `node_modules`、无打包器；不加载任何 CDN / Web Font / 外链图片 / 音频文件，运行时也不请求图片文件。恐龙与角角为内联 WebP data URI（`src/dino-assets.js`，由 `assets/dino/*.webp` 生成；19 张 144px，源文件共 84KB），环境/关联面为 emoji；音效全部由 WebAudio 振荡器 + 包络合成。
 - **file:// 兼容**：不使用 ES module（`type="module"`）、`fetch`、动态 `import()`（`file://` 下会被 CORS 拦截）；`index.html` 末尾按依赖顺序加载经典 `<script>`，每个模块加载时断言依赖存在，`main.js` 启动时再次断言缺失模块并显示友好错误页（不白屏）。
 - **逻辑 / 渲染分离**：`src/core/*` 不引用 `window` / `document` / `localStorage` / `navigator`；渲染层只消费冻结快照与事件，不反向定义逻辑。同一份 core 源码在 Node 与浏览器双模式运行。
 - **可测试性**：时钟、随机源、存储、墙钟全部依赖注入（`timer / rng / storage / wallNow / deckFactory / mode`），因此逻辑层可在 Node 无 DOM 环境下断言。
 - **模式宿主**：`main.js` 按模式装配游戏实例（classic / assoc）：经典实例不包装存储；关联实例的 storage shim 仅把 `mm.v1.leaderboard` 重定向到 `mm.v1.leaderboard.assoc`（`mm.v1.settings` 共享）。模式不是状态机维度：`snapshot.mode` 为只读字段，事件/状态机语义与经典一致。M8 专属的 `createRng` / `initialDifficulty` 接缝与每日文案/VM 本版不保留（后续追加每日挑战时按设计再加回）。
 - **性能**：渲染层零定时器（HUD 由逻辑层 `tick` 事件驱动）；动画只使用 `transform` / `opacity`；粒子单次 ≤12、同时存活 ≤120、结束自动移除；事件委托不重绑；模式切换重建实例并取消旧订阅。
-- **视觉与响应式**：卡片 3D 翻转由块级 `.card__inner` 驱动；18 只恐龙 3D 素材在 44/53/64/96px 彩色与灰度下目检（对照 `reviews/dino/art-v3/24-3d-44-53-color-gray.png`；144px WebP，含 alpha/柔影；3D 自然配色为已批准艺术折中——图形对比度代理 9/19 中位 <3:1，见已知限制 16）；布局统一由 `computeLayout` 计算（含棋盘 padding，360×640 与 320×568 无内部/页面横向滚动）；横屏/极矮视口（如 640×360）棋盘区域内部纵向滚动、HUD 与底部按钮固定、卡片保底 44px；关联配对提示层为绝对定位覆盖层，不参与布局；主菜单标题旁 3D 角角 64px（360×640 经典仍一屏）。
-- **体积预算（v3 修订）**：首屏口径 = `index.html` + `styles/*.css` + 全部 `<script src>` + `assets/dino/*.webp`；预算 **≤260 KiB（266,240 B；Lead 2026-12-23 修订，原 200 KiB）**——本版实测 **264,670 B ≈ 258.5 KiB**（index 16,728 + CSS 25,959 + JS 137,479 + assets 84,504；余量 1,570 B）；素材 19 张共 84,504 B ≤86,000 B、单只最大 5,498 B；144px 是 260 KiB 预算下对 3D 素材的折中（160px 总加载约 274.6 KB，需 280 KiB 或降质量）；后续任何新增须先精简或按 Lead 口径修订预算，不缩小统计口径；单文件 ≤500 行（`render.js` 499 行、`game.js` 479 行已接近上限；`index.html` 260 行）。
+- **视觉与响应式**：卡片 3D 翻转由块级 `.card__inner` 驱动；18 只恐龙 3D 素材在 44/53/64/96px 彩色与灰度下目检（对照 `reviews/dino/art-v3/24-3d-44-53-color-gray.png`；144px WebP 内联，含 alpha/柔影；3D 自然配色为已批准艺术折中——图形对比度代理 9/19 中位 <3:1，见已知限制 16）；布局统一由 `computeLayout` 计算（含棋盘 padding，360×640 与 320×568 无内部/页面横向滚动）；横屏/极矮视口（如 640×360）棋盘区域内部纵向滚动、HUD 与底部按钮固定、卡片保底 44px；关联配对提示层为绝对定位覆盖层，不参与布局；主菜单标题旁 3D 角角 64px（360×640 经典仍一屏）。
+- **体积预算（v4 修订）**：首屏口径 = `index.html` + `styles/*.css` + 全部 `<script src>`（图片已内联进 `src/dino-assets.js`，无外部素材请求）；预算 **≤300 KiB（307,200 B；Lead 2026-12-23 修订，原 260 KiB；因 DSH 预览/单页自包含必须内联 base64，+33% 编码开销）**——本版实测 **292,684 B ≈ 285.8 KiB**（index 14,192 + CSS 26,185 + JS 252,307，其中 `dino-assets.js` 114,403；余量 14,516 B）；素材源文件 19 张 84,504 B ≤86,000 B（解码后与内联 data 逐字节一致）；144px 是当前预算下对 3D 素材的折中（160px 源约 94.5KB → base64 约 126KB → 首屏约 305KB，需 320 KiB 预算）；后续任何新增须先精简或按 Lead 口径修订预算，不缩小统计口径；单文件 ≤500 行（`render.js` 499 行、`game.js` 479 行已接近上限；`index.html` 约 236 行；`dino-assets.js` 约 38 行）。
 - **内容审校**：18 条恐龙名称/食性/年代/趣闻按 SPEC 冻结表，由产品出稿、评审复核；配色标注「艺术化、非科学复原」；不使用电影桥段（如双脊龙喷毒、迅猛龙开门等）。
-- **代码规模**：v1 约 2953 行；v2 因主题图标/图鉴/关联与测试扩展而增加，v3 以 19 张本地 WebP（84KB）替换内联 SVG；单文件均 ≤500 行、零依赖、模块化分层（v1 自设「≤1200 行」约束已验收豁免，v2/v3 以本说明为准）。
+- **代码规模**：v1 约 2953 行；v2 因主题图标/图鉴/关联与测试扩展而增加，v3 以 19 张本地 WebP（84KB）替换内联 SVG，v4 进一步把素材内联进 `src/dino-assets.js`（运行时自包含、兼容 DSH 预览/手机/电脑）；单文件均 ≤500 行、零依赖、模块化分层（v1 自设「≤1200 行」约束已验收豁免，v2/v3/v4 以本说明为准）。
 
 ---
 
 ## 已知限制
 
-1. **浏览器兼容性**：开发与自动化验证基于 Chrome（headless）；目标为 Chrome / Edge / Firefox 最近两个大版本、Safari 15+、Android Chrome 100+，但 **Safari / Firefox 真机未实测**。已做 3D 翻牌 `@supports` 回退、`webkitAudioContext` 前缀、安全区与 `dvh` 回退、`<use href>` + `xlink:href` 双写。**v3 的 `<use>` 引用 `<symbol><image href="assets/dino/*.webp">` 仅在 Chrome 156（file:// 与本地 HTTP）实测**；Safari/Firefox 对 `<use>`+`<image>` 的支持未实测（若真机异常，可改用 `<img>` 或加 `xlink:href`，见 `docs/art` 备注）。
-2. **Emoji 缺字**：环境/关联面使用 emoji（均为 ≤Emoji 11.0）；很旧的设备可能缺字显示为方框（🦴 骨头为 Emoji 11.0/2018，Android 9 / iOS 12.1+ 支持）；恐龙牌面为本地 WebP 图片，不受影响。牌面 emoji 随系统画风略有差异。
-3. **Safari / Firefox 的 `<use>` 与动画差异**未真机验证；若出现问题以 Chrome/Edge 为准。
+1. **浏览器兼容性**：开发与自动化验证基于 Chrome（headless，含手机视口/触控模拟、`file://`、本地 HTTP、以及模拟 DSH 预览的 blob+沙箱 iframe）；目标为 Chrome / Edge / Firefox 最近两个大版本、Safari 14+/iOS 14+、Android Chrome 100+。**v4 图片改用标准 `<img src="data:image/webp;base64,…">`**（不再依赖 `<use>`+`<image>`/SVG sprite），手机与电脑浏览器通用；Safari/Firefox 真机仍未实测（布局/音频/`dvh` 等依赖沿用既有回退与已知限制）。**WebP data URI 需浏览器支持 WebP（Safari 14+/iOS 14+、Chrome/Edge/Firefox 现代版本；过旧浏览器会显示空白图——已知限制）**。
+2. **Emoji 缺字**：环境/关联面使用 emoji（均为 ≤Emoji 11.0）；很旧的设备可能缺字显示为方框（🦴 骨头为 Emoji 11.0/2018，Android 9 / iOS 12.1+ 支持）；恐龙牌面为内联 WebP 图片，不受影响。牌面 emoji 随系统画风略有差异。
+3. **DSH HTML 预览器兼容**：DSH 预览只把 `script[src]`/`link[stylesheet]` 内联成 blob URL 并写入 `sandbox="allow-scripts"` 的 blob iframe，**相对路径图片无法加载**（v3 的 `assets/dino/*.webp` 因此空白）；v4 把图片内联进 JS 后，DSH 预览、`file://`、静态服务器、手机/电脑浏览器均可显示。**后续若新增图片素材，必须同样内联（data URI），不能使用相对路径图片**。
 4. **file:// 下持久化差异**：部分浏览器或隐私模式限制 `localStorage`，此时自动降级为内存态（本次会话内有效）；需要稳定保存最高分/图鉴时请使用本地静态服务器方式运行。
 5. **iOS 硬件静音键**可能同时静音 WebAudio，导致音效无声；视觉与文字反馈独立完整，不影响玩法与计时。
 6. **音效需首次用户手势解锁**（浏览器自动播放策略）：页面加载后未进行任何点击/按键前不会发声；首次点击或按键后自动解锁。
@@ -299,15 +300,15 @@ README.md                  本文件
 12. **面板/弹层**：图鉴为应用级浮层（不进对局状态机）；`Esc` 优先级为 `confirm > dex > hint > FSM`。
 13. **美术风格**：恐龙为儿童友好艺术化设计（非科学复原，例如配色与幼态比例）；真实颜色科学家仍在研究。
 14. **内容事实**：18 条趣闻已做审校，但面向 4–10 岁的科普表述从简；如需更严谨的古生物资料请以专业来源为准。
-15. **代码体积/行数**：v2 较 v1 明显增大；v3 以 19 张本地 WebP（84KB）替换内联 SVG；单文件 ≤500 行、零依赖；首屏体积目标与实测值见「技术说明」。
-16. **v3 3D 素材说明**：17 只为用户提供的自然配色 3D 概念稿、三角龙/角角为参考图（亮绿+橙斑）；`assets/dino/*.webp` 144px、含透明底与柔影、共 84,504B（≤86,000B）。144px 在 96px 牌面 + 2× 高分屏上略软（为 260 KiB 预算的折中；160px 需约 280 KiB）。管线默认即 144px（`SIZE=144 QUALITY=64 CAP=4300`；重跑可复现 84,504B / 最大 5,498B）；角角用负外边距让 360×640 保持一屏；替换素材须保留四周透明留白（现素材顶部留白吸收负边距，320/640×360 下顶部约 2px 贴边/轻裁、画面不显著；360×640 无裁切）。若要统一三角龙配色，可补一张自然配色 `triceratops.png` 到 `docs/art/reference/v3/` 后重跑 `docs/art/tools/prepare_3d_sprites.py`。图鉴解锁槽位 art 64px、锁定槽位 44px（行高随内容略不同）。**图形对比度豁免（Lead 2026-12-23，评审 V3-01）**：3D 自然配色插画不按「图形中位对比 ≥3:1」代理口径判定；44/53/64/96px 彩色+灰度对照可辨（`reviews/dino/art-v3/24-3d-44-53-color-gray.png`），牌面带中文名、图鉴带名称/趣闻；代理数据记录于 `reviews/dino/art-v3/contrast-proxy.json`（9/19 中位 2.22–2.88:1；浅色长颈/浅色组在 44px 灰度最弱，记录为风险）；文字、UI 控件与牌背仍按原对比度标准。
-17. **Safari / Firefox 若条件允许**会做冒烟测试；未测部分在交付说明中披露（v3 的 `<use>`+`<image href>` 仅在 Chrome 实测）。
+15. **代码体积/行数**：v2 较 v1 明显增大；v3 以 19 张本地 WebP（84KB）替换内联 SVG；v4 将素材内联进 `src/dino-assets.js`（运行时零图片请求、自包含，兼容 DSH 预览/手机/电脑）；单文件 ≤500 行、零依赖；首屏体积目标与实测值见「技术说明」。
+16. **3D 素材说明**：17 只为用户提供的自然配色 3D 概念稿、三角龙/角角为参考图（亮绿+橙斑）；`assets/dino/*.webp` 144px、含透明底与柔影、共 84,504B（≤86,000B），内联 base64 后 `src/dino-assets.js` 约 114KB。144px 在 96px 牌面 + 2× 高分屏上略软（为 300 KiB 内联预算的折中；160px 需约 320 KiB）；三角龙/角角亮绿与 17 只自然配色并存。管线默认即 144px（`SIZE=144 QUALITY=64 CAP=4300`；重跑可复现 84,504B / 最大 5,498B，并重写 `src/dino-assets.js`）；角角用负外边距让 360×640 保持一屏；替换素材须保留四周透明留白（现素材顶部留白吸收负边距，320/640×360 下顶部约 2px 贴边/轻裁、画面不显著；360×640 无裁切）。若要统一三角龙配色，可补一张自然配色 `triceratops.png` 到 `docs/art/reference/v3/` 后重跑 `docs/art/tools/prepare_3d_sprites.py`（会同时更新 `src/dino-assets.js`）。图鉴解锁槽位 art 64px、锁定槽位 44px（行高随内容略不同）。**图形对比度豁免（Lead 2026-12-23，评审 V3-01）**：3D 自然配色插画不按「图形中位对比 ≥3:1」代理口径判定；44/53/64/96px 彩色+灰度对照可辨（`reviews/dino/art-v3/24-3d-44-53-color-gray.png`），牌面带中文名、图鉴带名称/趣闻；代理数据记录于 `reviews/dino/art-v3/contrast-proxy.json`（9/19 中位 2.22–2.88:1；浅色长颈/浅色组在 44px 灰度最弱，记录为风险）；文字、UI 控件与牌背仍按原对比度标准。
+17. **Safari / Firefox 真机未实测**（本项目在 Linux 上仅 Chrome headless 验证：file://、HTTP、手机视口、触控模拟、DSH 预览模拟）；v4 已改用标准 `<img>` + data URI，兼容性显著优于 v3 的 `<use>`+`<image>`；过旧浏览器（不支持 WebP）会显示空白恐龙图；Android/iOS 上的布局与音效差异以真机为准。
 
 ---
 
 ## 非目标（本版不做）
 
-在线排行榜 / 后端服务 / 账号与云同步；多人对战 / 联机 / 分享（双人本地对战为二期候选、本版不交付）；付费、广告、内购、埋点与任何数据外传；多语言（仅简体中文）；构建工具链与第三方依赖；**外链/网络图片、音频、字体**（本地 `assets/dino/*.webp` 恐龙素材为 v3 修订后允许）；倒计时失败、生命值、扣分惩罚（本版保留「无倒计时、无失败、无扣分」承诺）；家长控制与游玩时长限制；探险闯关、特殊道具、三张配对（均为本版评估后不采用或放二期的候选）；关联配对 D4；每日挑战（本版未交付，含断签/连续天数/提醒/全服榜均不在范围）。
+在线排行榜 / 后端服务 / 账号与云同步；多人对战 / 联机 / 分享（双人本地对战为二期候选、本版不交付）；付费、广告、内购、埋点与任何数据外传；多语言（仅简体中文）；构建工具链与第三方依赖；**外链/网络图片、音频、字体**（恐龙素材为内联 data URI，由 `assets/dino/*.webp` 生成；无运行时图片请求）；倒计时失败、生命值、扣分惩罚（本版保留「无倒计时、无失败、无扣分」承诺）；家长控制与游玩时长限制；探险闯关、特殊道具、三张配对（均为本版评估后不采用或放二期的候选）；关联配对 D4；每日挑战（本版未交付，含断签/连续天数/提醒/全服榜均不在范围）。
 
 ---
 
