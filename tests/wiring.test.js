@@ -479,12 +479,18 @@ test('TH-10/REG-05 依赖与键：新 core 模块 Node 可 require；无 mm.v1.d
   assert.ok(dexText.includes('mm.v1.dex'), 'dex.js 必须定义/使用 mm.v1.dex');
 });
 
-test('TH-09 README 同步：主名/副标/24 池构成（18 恐龙 SVG + 6 环境 emoji）/图鉴/新键/艺术化非科学复原/Emoji 11.0/已知限制/非目标句保留', function () {
+test('TH-09 README 同步：主名/副标/24 池构成（18 内联 WebP / data URI 图片字形 + 6 个环境 emoji）/图鉴/新键/艺术化非科学复原/Emoji 11.0/已知限制/非目标句/DSH 预览兼容/300 KiB 保留', function () {
   const required = [
     '恐龙翻翻乐',
     '翻开恐龙蛋，记住它在哪里',
     '18',
     '6 个环境',
+    // v4（V4-02 评审小修）：24 池构成必须写明「内联 WebP / data URI 图片」而非旧「内联 SVG」；并锁定 DSH 预览兼容与 300 KiB 预算口径
+    '内联 WebP',
+    'data URI',
+    '图片',
+    'DSH',
+    '300 KiB',
     '图鉴',
     'mm.v1.dex',
     '艺术化',

@@ -60,7 +60,7 @@ $ echo $?
 
 ### README / 待办
 
-- README 由 Lead 更新为 v4（内联 data URI 图片字形、DSH 预览兼容、300KiB 预算、`assets/dino` 源文件、`src/dino-assets.js`）；`TH-09 README 同步` 沿用被保留的关键词（`18`、`6 个环境`、`图鉴`、`mm.v1.dex`、`艺术化`、`非科学复原`、`Emoji 11.0`、`Safari`、`Firefox`、`file://`、`无倒计时`、`无失败`、`无扣分`、`node --test tests/`）→ 更新前后均通过；如后续需收紧 v4 关键词（`data URI`/`DinoAssets`/`300 KiB`/`内联`）可再加断言（不新增 AC、不改行为断言）。
+- README 由 Lead 更新为 v4（`2516fba`：内联 WebP data-URI 图片字形、DSH 预览兼容、300KiB 预算、`assets/dino` 源文件、`src/dino-assets.js`）。**V4-02 评审小修**：`TH-09 README 同步` 标题改为「18 内联 WebP / data URI 图片字形 + 6 个环境 emoji」，required 增 `内联 WebP`、`data URI`、`图片`、`DSH`、`300 KiB`（并保留原有关键词 `18`、`6 个环境`、`图鉴`、`mm.v1.dex`、`艺术化`、`非科学复原`、`Emoji 11.0`、`Safari`、`Firefox`、`file://`、`无倒计时`、`无失败`、`无扣分`、`node --test tests/`），可捕获「内联 SVG→内联 WebP 图片」措辞漂移；无新增用例（219/20+5/[L]72/[M]17 不变）；旧「18 恐龙 SVG」标题已修正。
 - `[M]` 人工核验按 `dino-verification.md` V1–V15；DSH 预览/blob 沙箱验证证据由 Lead/implementer 归档（`reviews/dino/`）。
 
 ---
