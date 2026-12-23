@@ -3,8 +3,6 @@
 *::before,
 *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-/* 内联 SVG sprite：移出文档流（inline SVG 会占一个行盒，把 .app 顶下 ~24px）；<use> 仍需可引用，不能用 display:none */
-.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 html, body { height: 100%; }
 body {
   margin: 0;
