@@ -371,7 +371,7 @@ test('REG-02 行为断言基线保护：state-machine 17/events 11/scoring 7/sta
     'cards.test.js': 8,
     'config.test.js': 8,
     'render-model.test.js': 21,
-    'repo.test.js': 7,
+    'repo.test.js': 8, // v3 素材：repo 白名单工程文件新增 1 条「S-05/Q-11 v3 本地素材相对引用」测试（7→8；行为断言文件零改动）
   };
   for (const [file, expected] of Object.entries(baselineCounts)) {
     assert.equal(

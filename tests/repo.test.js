@@ -256,3 +256,35 @@ test('S-05/Q-11 styles 无外部 URL 引用（零外部请求）', function () {
     assert.deepStrictEqual(urls, [], rel(file) + ' 含外部 URL 引用（应为零外部请求）');
   }
 });
+
+test('S-05/Q-11/TH-10/SYM-03 v3 本地素材相对引用：index 素材 href 均为相对 assets/dino/*.webp（无 http(s)/data:/协议相对/javascript:）；引用文件均存在；assets/dino 仅 19 个 WebP 且非 HTML/脚本', function () {
+  const indexHtml = stripHtmlComments(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'));
+  const attrs = [];
+  const re = /\b(?:href|src)="([^"]+)"/g;
+  let m;
+  while ((m = re.exec(indexHtml)) !== null) attrs.push(m[1]);
+  assert.ok(attrs.length > 0, 'index 应含 href/src 引用');
+  for (const value of attrs) {
+    assert.equal(/^(?:https?:)?\/\//.test(value), false, 'index 不得含外部/协议相对 URL 引用（w3 命名空间仅存在于 JS 常量，不在 index）: ' + value);
+    assert.equal(/^data:/i.test(value), false, 'index 不得用 data: 内嵌素材（应引用本地 assets/dino/*.webp）: ' + value.slice(0, 40));
+    assert.equal(/^javascript:/i.test(value), false, 'index 不得含 javascript: URL: ' + value.slice(0, 40));
+  }
+  const assetRefs = attrs.filter(function (v) { return v.indexOf('assets/') === 0; });
+  assert.equal(assetRefs.length, 19, 'index 必须恰 19 个 assets/ 引用（19 张 WebP 图片精灵）；实际 ' + assetRefs.length);
+  for (const ref of assetRefs) {
+    assert.match(ref, /^assets\/dino\/[a-z0-9-]+\.webp$/, '素材引用必须为本地相对 assets/dino/*.webp: ' + ref);
+    assert.ok(fs.existsSync(path.join(ROOT, ref)), '素材引用文件不存在（归档缺失？）: ' + ref);
+  }
+  // assets/dino 仅含 18 恐龙 + mascot-jiao 的 19 个 WebP；无 HTML/脚本伪装
+  const Catalog = require('../src/core/catalog.js');
+  const assetsDir = path.join(ROOT, 'assets', 'dino');
+  const files = fs.readdirSync(assetsDir).sort();
+  const expected = Catalog.SPECIES.map(function (s) { return s.id + '.webp'; }).concat(['mascot-jiao.webp']).sort();
+  assert.deepEqual(files, expected, 'assets/dino 应仅含 19 个 WebP（18 物种 + mascot-jiao），无多余文件/脚本/HTML');
+  for (const file of files) {
+    const buf = fs.readFileSync(path.join(assetsDir, file));
+    assert.equal(buf.toString('ascii', 0, 4), 'RIFF', file + ' 必须为 WebP 二进制（RIFF 魔数）');
+    assert.equal(buf.toString('ascii', 8, 12), 'WEBP', file + ' 必须为 WEBP');
+    assert.equal(/<script|<!doctype|<html/i.test(buf.toString('latin1', 0, 64)), false, file + ' 不得为 HTML/脚本伪装文件');
+  }
+});

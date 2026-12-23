@@ -10,7 +10,7 @@
 
 | 项目 | 值 |
 |---|---|
-| 用例数 | 216（旧 122 + Phase 1 新增 49 + meta 增补 4 + Phase 2 新增 35 + M8 N/A 护栏 1 + Phase 1 评审修复 C1/C2 纯函数 3 + 终验 fix2 storage shim 2；M8 未交付 → 无 daily 用例） |
+| 用例数 | 219（旧 122 + Phase 1 新增 49 + meta 增补 4 + Phase 2 新增 35 + M8 N/A 护栏 1 + Phase 1 评审修复 C1/C2 纯函数 3 + 终验 fix2 storage shim 2 + v3 素材 3；M8 未交付 → 无 daily 用例） |
 | 测试文件 | 20 个用例文件 + 5 个 helpers（M8 未交付 → 无 daily.test.js） |
 | [L] AC | 72（旧 39 + Phase 1 新增 23 + Phase 2 新增 10；= 最终 77 − M8 未交付 N/A 5） |
 | [M] AC | 17（10 [M] + 7 [L+M]；= 19 − M8-05/M8-06 N/A 2） |
@@ -69,14 +69,14 @@
 |---|---|---|---|
 | TH-01 | 品牌/标题/meta/首页/错误页/README 统一；用户可见文案无旧主题词/旧符号 | tests/theme-copy.test.js | 「TH-01 品牌：…」 |
 | TH-02 | 难度主名/网格/阈值/满分不变；副标四值独立 `diff__theme` 不改 `DIFFICULTIES.name`/经典 HUD | tests/render-model-dino.test.js、tests/theme-copy.test.js | 「TH-02/TH-04 经典主题 VM…」「TH-04/TH-02 主题/M1/经典文案表关键句…」 |
-| TH-03 | 24 池渲染为 face glyph（18 SVG+6 emoji）；卡片 VM `glyph`+`emoji` 兼容；背面 aria「未翻开的恐龙蛋」；未知兜底非空 | tests/render-model-dino.test.js | 「TH-03 卡片 VM glyph/emoji 透传…」 |
+| TH-03 | 24 池渲染为 face glyph（v3：18 图片精灵 WebP + 6 emoji，`getSymbol`/glyph-view `<use>` 不变）；卡片 VM `glyph`+`emoji` 兼容；背面 aria「未翻开的恐龙蛋」；未知兜底非空；菜单角角 64px/h1 文本/图鉴 art 尺寸 | tests/render-model-dino.test.js、tests/wiring.test.js | 「TH-03 卡片 VM glyph/emoji 透传…」「TH-03/SYM-03/TH-10 菜单与图鉴 3D 素材静态…」 |
 | TH-04 | 用户可见文案（index+src 去注释）主题化且无负向词；文案表关键句；无 M4 入口/文案 | tests/theme-copy.test.js、tests/render-model-dino.test.js | 「TH-04 负向词扫描（C6）…」「TH-04/TH-01/SYM-08 旧主题词…」「TH-04/TH-02 主题/M1/经典文案表关键句…」「M3-06/TH-04 播报与文案纯函数…」 |
 | TH-05 | 音效仅 WebAudio 合成（AudioContext/webkitAudioContext）；flip/match/mismatch/win/button 键；无外部音频；静音持久化沿用 AC-39 | tests/theme-copy.test.js | 「TH-05 音效静态契约：…」 |
-| TH-09 | README 与实现一致（主名/副标/24 池/图鉴/新键/艺术化非科学复原/Emoji 11.0/已知限制/非目标句/测试命令） | tests/wiring.test.js | 「TH-09 README 同步：…」 |
-| TH-10 | 脚本序/boot 一致；sprite 覆盖；体积/行数；新键约束/无 mm.v1.dino.*；核心模块可 require | tests/wiring.test.js | 「TH-10/M3-05 脚本序=期望序…」「TH-10/M3-05 boot 清单一致…」「TH-10 体积/行数…」「TH-10/REG-05 依赖与键…」 |
+| TH-09 | README 与实现一致（v3：18 图片精灵+6 emoji/本地 WebP 素材/首屏 260KiB 口径；主名/副标/24 池/图鉴/新键/艺术化非科学复原/Emoji 11.0/已知限制/非目标句/测试命令） | tests/wiring.test.js | 「TH-09 README 同步：…」 |
+| TH-10 | 脚本序/boot 一致；v3 图片精灵覆盖（19 symbol）；体积含 assets ≤260KiB（Lead 2026-12-23）/assets≤86,000B/单只≤6,000B/行数；新键约束/无 mm.v1.dino.*；核心模块可 require；本地素材相对引用 | tests/wiring.test.js、tests/repo.test.js | 「TH-10/M3-05 脚本序=期望序…」「TH-10/M3-05 boot 清单一致…」「TH-10 体积/行数…」「SYM-03/TH-10 v3 WebP 素材…」「TH-03/SYM-03/TH-10 菜单与图鉴 3D 素材静态…」「TH-10/REG-05 依赖与键…」 |
 | SYM-01 | 18 物种冻结内容/字段合法/事实红线；10 对覆盖 10 物种、其余 8 物种无关联面 | tests/catalog.test.js | 「SYM-01 18 物种与 SPEC §2.1 完全一致…」「SYM-01 物种字段合法…」「SYM-01 事实红线…」「SYM-01 10 对覆盖 10 个物种…」 |
 | SYM-02 | FACES=28=18+6+4；face id 唯一/字段完整；CLASSIC_SYMBOLS=24 顺序；config.SYMBOLS 同引用；环境/关联面归属 emoji | tests/catalog.test.js | 「SYM-02 FACES=28…」「SYM-02 恐龙面与 18 物种一一对应…」「SYM-02 6 环境面归属与 emoji…」「SYM-02 4 新增关联面归属与 emoji…」「SYM-02 CLASSIC_SYMBOLS=24…」 |
-| SYM-03 | 内联 SVG sprite 覆盖 18 个 dino-<id>；viewBox 0 0 64 64；aria-hidden；无 script/foreignObject/image/外部 href；emoji 面不走 SVG | tests/wiring.test.js | 「SYM-03 sprite 覆盖：…」 |
+| SYM-03 | v3 图片精灵：19 个 symbol（18 dino-<id> + mascot-jiao）；viewBox 0 0 128 128；恰一个 `<image href="assets/dino/<file>.webp" width="128" height="128">`；无 script/foreignObject/http/data:；emoji 面不走 SVG；assets 19 WebP（RIFF/WEBP/VP8X、144×144+alpha、无孤儿/缺失）；glyph-view 仍 `<use>` | tests/wiring.test.js、tests/repo.test.js | 「SYM-03 图片精灵覆盖…」「SYM-03/TH-10 v3 WebP 素材…」 |
 | SYM-04 | RELATION_PAIRS=10 与 SPEC §2.3 一致；10 物种/10 关联面互异；6 环境+4 新增；每对两面互异同 speciesId | tests/catalog.test.js | 「SYM-04 RELATION_PAIRS=10 与 SPEC §2.3 完全一致…」 |
 | SYM-07 | getFace/getSpecies 查表与未知兜底；getSymbol 全域查 + 未知兜底 glyph 非空 | tests/catalog.test.js、tests/render-model-dino.test.js | 「SYM-07 getFace/getSpecies…」「SYM-07 getSymbol 主题化…」 |
 | SYM-08 | 旧 24 符号（除复用 fish）不在池/FACES；无旧主题词/旧水果动物 emoji；旧 fish 复用为环境面 | tests/catalog.test.js、tests/theme-copy.test.js | 「SYM-08 旧符号/旧主题词无残留…」「TH-04/TH-01/SYM-08 旧主题词与旧符号扫描…」 |
@@ -107,13 +107,13 @@
 | AC | 人工核验要点 | 核验清单项（V#） | 自动化辅助证据/备注 |
 |---|---|---|---|
 | TH-01 | 品牌/标题/meta/首页/错误页/README 新增改写段；无旧主题词；不出现 M4 文案 | V13、V14 | theme-copy [L]；README 人工复核（C6） |
-| TH-03 | 24 池渲染为 face（18 SVG+6 emoji）；大卡中文名；牌背蛋+深色「?」；未知兜底；无旧符号残留 | V1、V8、V10、V14 | render-model-dino + wiring [L] |
+| TH-03 | 24 池渲染为 face（v3：18 图片精灵 WebP + 6 emoji）；大卡中文名；牌背蛋+深色「?」；未知兜底；无旧符号残留；菜单角角 64px/图鉴 art 64/44px | V1、V8、V10、V14 | render-model-dino + wiring [L]（v3 图片精灵/菜单/图鉴静态）；Chrome 人工 |
 | TH-05 | 音效主题映射；静音持久化；首次手势前不发声；WebAudio 不可用/被拒静默降级；无外部音频 | V8、V13 | theme-copy 音效静态 [L] + settings AC-39 |
 | TH-06 | 孵化/庆祝/错配温和；prefers-reduced-motion 无粒子/抖动/星星、翻牌即时；规则/计分/计时/星级不变 | V8、V9 | 规则/计时由既有 timer/scoring 用例兜底 |
 | TH-07 | 键盘全流程/焦点可见/aria-live/inert/≥44px；360×640、320×568 无横向滚动；640×360 横屏既有行为 | V1、V7、V8、V11 | computeLayout/render-model [L] + 人工 |
 | TH-08 | 配色/轻背景/吉祥物/牌背/结算/空榜/错误页；无恐怖刺眼元素；320/360 不溢出；SVG 无破图 | V1、V10、V14 | 美术样张门禁 docs/art/ |
-| TH-10 | 零依赖/零网络/file://；安全扫描；脚本序/boot；性能/无新增定时器；体积预算 | V13、V15 | wiring + repo + timer [L] |
-| SYM-03 | sprite 覆盖 18 dino；无 script/foreignObject/外部 href；createElementNS+use+aria-hidden；Chrome 渲染 | V1、V10、V13 | wiring [L]；Chrome 人工 |
+| TH-10 | 零依赖/零网络/file://；安全扫描（允许本地相对 assets、无外链）；脚本序/boot；性能/无新增定时器；v3 体积预算（含 assets ≤260KiB、assets≤86,000B/单只≤6,000B） | V13、V15 | wiring + repo + timer [L]；Chrome 人工（file:// 加载） |
+| SYM-03 | v3：19 symbol 图片精灵（18 dino + mascot-jiao）；无 script/foreignObject/外链/data:；WebP VP8X 144×144+alpha；createElementNS+use+aria-hidden 不变；Chrome 渲染 | V1、V10、V13 | wiring + repo [L]；Chrome 人工 |
 | SYM-05 | 18 恐龙 44/53/96px+灰度可辨（兽脚 6/长颈 2/装甲 2）；不单靠颜色；6 环境+4 关联 emoji 语义清晰 | V10、V14 | 样张门禁 + Lead read_image |
 | SYM-06 | 18 条事实/食性/年代准确适龄、无电影桥段；艺术化非科学复原标注；审校记录 | V14 | catalog 事实红线 [L] + 人工审校 |
 | M1-07 | 图鉴 overlay：菜单/结算入口；dialog；背景 inert；Tab 环；Esc 优先级 confirm>dex>hint>FSM；焦点回触发；360px 可滚；进入 playing 强制关闭 | V3、V6、V7、V8 | resolveModal [L] |
@@ -141,8 +141,9 @@
 
 - **白名单（REG-02；11–14 条）**：仅 `cards.test.js`（AC-14 符号池 emoji→glyph）、`config.test.js`（AC-14 标题/字段允许改，可保留）、`render-model.test.js`（初始 playing/glyph+aria、getSymbol；另 3 条条件项）、`repo.test.js`（AC-57 扩展新 core require）、`meta-coverage.test.js`（新 AC 清单/统计/解析器/4 条新增）为有意更新；`cards`/`config`/`render-model`/`repo` 的行为断言零修改；既有测试名「配对失败」等不改（TH-04 豁免）；`tests/` 不参与负向词扫描。
 - **元测试**：`REQUIRED_L_ACS`（72 = 交付口径；最终含 M8 为 77）、`REQUIRED_M_ACS`（17 = 交付口径；含 M8 为 19）、`DUAL_ACS`（7 = 交付口径；含 M8-06 为 8）、`EXPECTED_FILES`（20；含 daily 为 21）；M8-01..06 仅 N/A 表，不纳入上述常量；行数=常量数、AC 唯一、文件存在且含 AC、关键用例名=真实 `test()`、统计（用例数/测试文件/helpers/[L] AC/[M] AC）一致；`[M]` V# 校验**自包含**（合法/唯一/在 V1–V15 内、REG-07 覆盖全部 15 项；干净副本无 `docs/` 仍通过；本地存在 `docs/arch/dino-verification.md` 时附加核对 V# 存在）；旧 39 条不丢失；强校验只增不减；M8 未交付护栏见 `AC-58/REG-06 M8 未交付（N/A）护栏…`（无 daily.js/daily.test.js/入口/键）。
-- **M8 未交付（N/A，终态）**：M8-01..06 标 N/A；不建 `daily.js`/`daily.test.js`/入口/`mm.v1.daily`；终态 **[L] 72 行 / [M] 17 行 / 用例 216 / 20 用例文件 + 5 helpers**。若未来恢复 M8：新增 daily.js/daily.test.js + M8 [L] 5 行 + [M] 2 行（M8-05/06）+ 相关 VM/文案/wiring 用例，并同步删除 N/A 护栏断言与统计。
+- **M8 未交付（N/A，终态）**：M8-01..06 标 N/A；不建 `daily.js`/`daily.test.js`/入口/`mm.v1.daily`；终态 **[L] 72 行 / [M] 17 行 / 用例 219 / 20 用例文件 + 5 helpers**。若未来恢复 M8：新增 daily.js/daily.test.js + M8 [L] 5 行 + [M] 2 行（M8-05/06）+ 相关 VM/文案/wiring 用例，并同步删除 N/A 护栏断言与统计。
 - **Phase 2 已完成**：M3-01/02/03/04/05/06/08 与 REG-01/03/04 已映射；Phase 2 白名单仅 `repo.test.js` AC-57 扩展（related-deck/storage require）+ `helpers/harness.js` `requireCore` 扩展 + `meta` 联动（不改行为断言；cards/config/render-model/状态机等零改动）。
+- **v3 真 3D 素材（Lead 2026-12-23）**：`wiring.test.js` 重写 SYM-03/TH-10、新增 WebP 资产校验与菜单/图鉴静态 2 条；`repo.test.js` 新增 S-05/Q-11 v3 本地素材相对引用 1 条（repo 7→8，白名单工程文件，已登记）；`theme-copy`/行为测试零改动；不新增 AC 编号（[L] 72 / [M] 17 保持）；TH-10 体积口径 **260 KiB（266,240B，含 assets/dino/*.webp）**、assets ≤86,000B、单只 ≤6,000B；旧 200KiB/内联 sprite ≤60KB 口径废弃；`assets/dino` 19 个 WebP 随仓入档（干净副本可加载）。
 - **辅助测试**：假时钟契约、状态迁移矩阵、边界 E1–E5、事件顺序/订阅/重入、安全扫描、全仓零依赖、布局算法等（见 §2.1 映射）。
 
 ## 6. helpers（tests/helpers/）

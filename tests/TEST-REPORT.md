@@ -1,5 +1,69 @@
 # 自动化测试运行报告（TEST-REPORT）
 
+## v3 真 3D 素材（2026-12-23；T13 测试同步）
+
+| 项目 | 内容 |
+|---|---|
+| 任务 | T13 测试同步 · v3 真 3D 素材（test-engineer） |
+| 分支/基线 | `feat/dino-theme`；实现 `cdc4632 feat(dino): v3 3D-rendered dinosaur sprites (local WebP), menu mascot, larger dex art`（T12：19 WebP 图片精灵 + 菜单角角 64px + 图鉴 art 64/44px）；测试提交 `test(dino): v3 3D sprite tests (TH-10 260KiB + assets, SYM-03 image sprites, 219 tests)`（HEAD）；README/SPEC 由 Lead 并行更新 |
+| 环境 | Node.js v26.13.0；仓库根 `/home/l/文档/deepseek-harness/default-workspace` |
+| 命令 | `node --test tests/` |
+| 结果 | **tests 219 / pass 219 / fail 0 / cancelled 0 / skipped 0 / todo 0**，退出码 **0**；干净副本（`git archive HEAD`，含 `assets/`、无 `docs/`/`reviews/`）同 **219/219、exit 0** |
+| 首屏 | **264,670 B = 258.47 KiB** ≤ **260 KiB（266,240 B；Lead 2026-12-23 修订）**，余量 **1,570 B**；构成：index 16,728 + CSS 25,959 + 22 scripts 137,479 + assets 84,504 |
+| 素材 | 来源：用户 17 张 3D 图 → Lead 管线产出 **19 张 144px WebP**（18 恐龙 + `mascot-jiao`）；`assets/dino` 恰 **19** 个 `.webp`，总 **84,504 B ≤ 86,000 B**；单只最大 `theri.webp` **5,498 B ≤ 6,000 B**；全部 VP8X、**144×144**、含 alpha（flags 0x10） |
+| 约束 | 无 DOM、无真实 sleep、无网络；假时钟/固定种子/fake storage；零第三方依赖；行为测试零改动 |
+
+### 运行证据
+
+```text
+$ node --test tests/
+ℹ tests 219
+ℹ pass 219
+ℹ fail 0
+$ echo $?
+0
+```
+
+- 逐文件用例数（合计 219）：cards 8、catalog 13、config 8、dex 14、events 11、game-seams 11、leaderboard 14、meta-coverage 11、related-deck 8、render-model 21、render-model-dino 18、**repo 8**、scoring 7、settings 8、stars 6、state-machine 17、storage-redirect 10、theme-copy 6、timer 9、**wiring 11**；测试文件 20 + helpers 5；AC-COVERAGE 统计 `用例数 219 / 20 个用例文件 + 5 个 helpers / [L] AC 72 / [M] AC 17`（不新增 AC 编号）。
+- 实现提交 `cdc4632`：`index.html`（19 symbol 改为 `<symbol id="…" viewBox="0 0 128 128"><image href="assets/dino/<file>.webp" width="128" height="128"/></symbol>`；h1 内 `.title__mascot` 64px + `<use #mascot-jiao>`，h1 文本=恐龙翻翻乐；sprite 容器不变；旧 `defs/paths` 删除）、`styles/components.css`（`.title__mascot` 64px、`.dex-slot__art` 54→64px/锁定 44px）、`assets/dino/*.webp`（19 张随仓入档）；未改 `tests/`/`README`/`glyph-view.js` 已核。
+
+### v3 测试变更（仅 `tests/**`；行为测试零改动）
+
+- `wiring.test.js`（9→11 条）：
+  - **SYM-03 重写为图片精灵**：19 symbol = 18 `dino-<id>`（= `Catalog.SPECIES.symbolId`）+ `mascot-jiao`；每个 `viewBox="0 0 128 128"`、恰含 1 个 `<image href="assets/dino/<file>.webp" width="128" height="128">`、无其他子元素/旧 `<path>`；无 `script`/`foreignObject`/`http(s)`/`data:`/`xlink:href`；sprite 容器 `aria-hidden`、19 `<image>`、无外链/data:、无旧 64 viewBox；emoji 面不走 SVG；**glyph-view 不改**（去注释后仍 `createElementNS` + `<use href="#ref">` + `xlink:href` + `aria-hidden`，不引 assets/webp/img/innerHTML）。
+  - **新增 v3 WebP 素材校验**：`assets/dino` 恰 19 个 `.webp`（=18 物种 `<id>.webp` + `mascot-jiao.webp`；无多余/缺失/孤儿）；index 恰 19 个 `<image href="assets/dino/…">` 一一对应；RIFF/WEBP/VP8X；flags offset 20 bit 0x10（alpha）；offset 24/27 各 3 字节 LE +1 = 144×144；非空；总 ≤86,000B、单只 ≤6,000B。
+  - **TH-10 重写**：首屏 = `index.html + styles/*.css + 全部 <script src> + assets/dino/*.webp` ≤ **260 KiB（266,240B）**（Lead 2026-12-23 修订；旧 200KiB/内联 sprite ≤60KB/每 symbol ≤3KB/viewBox 64 口径注明废弃）；assets≤86,000B、单只≤6,000B、恰 19 个；`src/**/*.js` 与 `index.html` 单文件 ≤500 行（render.js 499、index 260）；index 引用的素材文件存在。
+  - **新增菜单/图鉴 3D 素材静态**：`#menu-title` h1 文本（去标签/空白）严格=「恐龙翻翻乐」；`.title__mascot` 存在 + `aria-hidden="true"` + `<use href="#mascot-jiao">` + CSS width/height 64px；`.dex-slot__art` CSS 64px、`.dex-slot.is-locked .dex-slot__art` 44px；图鉴空态仍 `<use #mascot-jiao>`；index 无 `<img>`；`src` 不直接引用 `assets/dino`。
+- `repo.test.js`（7→8 条，白名单工程文件）：新增 `S-05/Q-11/TH-10/SYM-03 v3 本地素材相对引用`——index 的 href/src 无 `http(s)`/协议相对/`data:`/`javascript:`；恰 19 个 `assets/` 引用且均为相对 `assets/dino/*.webp` 并存在；`assets/dino` 仅 19 个 WebP 且非 HTML/脚本伪装（RIFF/WEBP 头）；现有 S-05 全仓外部 URL 扫描（w3 白名单）对 v3 通过。
+- `meta-coverage.test.js`：统计与 `repo.test.js` 基线 7→8 同步（白名单工程断言，行为断言零改动）；`[L] 72 / [M] 17`、`EXPECTED_FILES` 20、helpers 5 不变；M8 N/A 护栏不变。
+- `theme-copy.test.js` 与行为测试（cards/config/render-model/dex/catalog/state-machine/events/scoring/stars/leaderboard/settings/timer）**零改动**；`getSymbol`/glyph-view `<use>` 行为不变。
+- `AC-COVERAGE.md`：TH-03/SYM-03/TH-10 行口径与关键用例更新（图片精灵、WebP 资产、260KiB、菜单/图鉴）；TH-09 注明 v3 口径（README 待 Lead）；[M] TH-03/TH-10/SYM-03 证据更新；统计 216→219；白名单登记 repo 7→8 + v3 变更。
+
+### 首屏/素材实测与预算口径（Lead 2026-12-23 修订）
+
+- 旧口径（Lead 2026-12-22）：首屏 `index+css+scripts` ≤200KiB（204,800B）；v2 终态 204,624B。
+- 新口径（Lead 2026-12-23）：首屏 `index+css+scripts+assets/dino/*.webp` ≤**260KiB（266,240B）**；assets ≤86,000B；单只 ≤6,000B；19 个 webp。
+- 本版实测：index 16,728 + CSS 25,959 + scripts 137,479 + assets 84,504 = **264,670 B = 258.47 KiB**；余量 **1,570 B**。与 v2 终态（204,624B）相比：内联 SVG→`<image>` 使 index −24,659B、CSS +201B、scripts 不变、新增 assets +84,504B → 净 +60,046B；若仍按旧 200KiB 会超 60,046B，按 260KiB 通过。
+- 素材：19 个 WebP（18 物种 + `mascot-jiao`）共 84,504B；最大 `theri.webp` 5,498B；全部 VP8X 144×144 + alpha。
+- 行数：render.js 499、game.js 479、main 291、render-model 379、index 260（均 ≤500）。
+- **干净副本验证**：`git archive HEAD | tar -x -C /tmp/mm-clean-v3 && cd /tmp/mm-clean-v3 && node --test tests/` → **219/219、fail 0、exit 0**；归档含 `assets/dino` 19 个 WebP（无 `docs/`、`reviews/`）；`file://` 加载由 implementer Chrome 实测（19/21 项 + 2 项脚本断言过严，非实现问题）。
+
+### 失败归因（v3）
+
+- 首次全量 3 红：① AC-COVERAGE 统计 216→219；② SYM-03 用例改名 + 新用例未映射（「关键用例名」）；③ `REG-02` repo 基线 7→8。均为测试/元数据同步，**非实现缺陷**；同步后 219/219 绿。
+- wiring 首跑 1 红：`glyph-view.js` 注释含「innerHTML」字样被原样扫描 → 改为去注释后扫描（测试口径修正；glyph-view 实际未改、无 innerHTML 调用）。
+- repo 新测试映射：测试名补 `TH-10/SYM-03`（白名单工程断言需文件含 AC 字面）→ 元测试通过。
+- 实现侧零缺陷；`cdc4632` 未改 `tests/`/`README` 已核。
+
+### README / 口径废弃 / 已知限制
+
+- **README** 由 Lead 并行更新为 v3（含 `assets/dino`、`WebP`、`图片精灵`、`260 KiB`、`219`，并保留现有关键词）；`TH-09 README 同步` 沿用被保留的现有关键词（`18`、`6 个环境`、`图鉴`、`mm.v1.dex`、`艺术化`、`非科学复原`、`Emoji 11.0`、`Safari`、`Firefox`、`file://`、`无倒计时`、`无失败`、`无扣分`、`node --test tests/`）→ README 更新前后均通过，无需改断言；如后续要更严可加 `assets/dino`/`WebP`/`图片精灵`/`260 KiB`/`19`（不新增 AC、不改行为断言）。
+- **旧口径废弃**：Lead 2026-12-22 的「首屏 ≤200KiB」「内联 sprite ≤60KB / 每 symbol ≤3KB / viewBox 64」随 v3 素材废弃，由「首屏含 assets ≤260KiB + assets ≤86,000B/单只 ≤6,000B + 19 个 WebP 144×144+alpha + symbol viewBox 128」替代（TH-10/SYM-03 已注明）。
+- **已知限制沿用**：Safari / Firefox 真机未实测（Chrome headless 实测；3D 翻牌 `@supports` 回退、`<use href>`+`xlink:href` 双写保留；`file://` 下 WebP 素材相对路径加载由 implementer Chrome 实测）；Emoji 版本限制不变。
+- `[M]` 人工核验按 `dino-verification.md` V1–V15（V1/V10/V13 的 Chrome 渲染证据由 implementer 截图 `reviews/dino/`，如 `v3-impl/` 20 张）；本测试侧不替代人工核验。
+
+---
+
 ## v2.0 终态（Phase 2 M3 + Phase 1 评审修复；M8 每日挑战 N/A）· 2026-12-22
 
 | 项目 | 内容 |
