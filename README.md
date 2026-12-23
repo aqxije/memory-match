@@ -4,7 +4,7 @@
 
 - 纯原生 HTML + CSS + JavaScript，**无构建、无第三方依赖、无 CDN、无外链图片/音频/字体**（18 只恐龙与吉祥物角角为**内联 WebP 图片**：`assets/dino/*.webp` 经 base64 内联进 `src/dino-assets.js`；页面运行时零图片请求、自包含；其余是 emoji 与 WebAudio 合成音效）
 - 逻辑核心为 UMD 双模式：浏览器挂 `window.MM.Core.*`，Node 可直接 `require`（自动化测试用）
-- **在线试玩（GitHub Pages）**：<https://aqxije.github.io/memory-match/> —— 手机/平板/电脑浏览器直接打开；也可双击 `index.html`（`file://`）离线游玩，或用任意静态服务器打开
+- **在线试玩（GitHub Pages，单文件版）**：<https://aqxije.github.io/memory-match/> —— 手机/平板/电脑浏览器直接打开（单文件一次加载，无 `?v=` 依赖；源码/开发入口仍为 `main` 的 `index.html`）；也可双击 `index.html`（`file://`）离线游玩，或用任意静态服务器打开
 - **手机单文件版**：`dino-game.html`（约 293KB，CSS/JS/19 张 3D 图片全部内联；发到手机/离线直接打开；含全部 v5 翻牌修复）—— 也可直接访问 <https://aqxije.github.io/memory-match/dino-game.html>
 - 主题：恐龙（森林绿 / 火山橙 / 沙土黄 / 蛋壳米白），主名《恐龙翻翻乐》，副标「翻开恐龙蛋，记住它在哪里」
 
@@ -30,7 +30,9 @@ python3 -m http.server 8000
 
 ### 方式三：在线试玩（GitHub Pages）
 
-直接访问 **<https://aqxije.github.io/memory-match/>**（由本仓库 `main` 分支根目录部署；HTTPS 下 `localStorage` 正常持久化）。手机、平板、电脑浏览器均可直接打开；仓库设置里也可从 About → Website 进入。
+直接访问 **<https://aqxije.github.io/memory-match/>** —— **Pages 根由 `gh-pages` 分支的单文件构建提供（= `dino-game.html`，293KB 一次请求；不再加载 23 个脚本，也无 `?v=` 缓存问题，手机弱网/国内网络更稳）**；`/dino-game.html` 为同一文件。HTTPS 下 `localStorage` 正常持久化；手机、平板、电脑浏览器均可直接打开；仓库设置里也可从 About → Website 进入。
+
+> 说明：源码与开发入口仍是 `main` 分支的 `index.html`（多文件 + 零构建）；Pages 只负责发布单文件。改源码后：`node tools/build-standalone.js`（并跑测试）→ 提交/推送 `main` → `node tools/deploy-pages.js`（重建 `gh-pages` 单文件并强推；Pages 源已设为 `gh-pages` 根目录，只需一次设置）。单文件与源码逐字节同步由测试护栏保证。
 
 > 说明：DSH 等沙箱预览器里 `localStorage` 不可用（自动降级会话内存态，分数/图鉴不持久）；用本页 GitHub Pages 网址或方式二/方式一即可持久保存。
 
@@ -39,6 +41,7 @@ python3 -m http.server 8000
 把仓库根目录的 **`dino-game.html`**（约 293KB；CSS、JS、19 张 3D 恐龙图全部内联，零外部请求）通过微信/文件传输助手/AirDrop 等发到手机，用浏览器打开即可离线游玩；也可以直接访问 <https://aqxije.github.io/memory-match/dino-game.html>（Pages 上同一文件）。
 
 - 单文件版由 `node tools/build-standalone.js` 从 `index.html + styles/ + src/` **确定性生成**（请勿手改；改源码后重跑生成器并跑测试，`tests/wiring.test.js` 有逐字节同步护栏）；含与 `index.html` 完全相同的 v5 翻牌修复、内联 3D 图片与 v4 兼容修复，不依赖网络/相对资源/缓存版本号。
+- **同一 Wi‑Fi 下最稳的“手机网页版”**：在电脑仓库根执行 `python3 -m http.server 8000 --bind 0.0.0.0`，手机浏览器打开 `http://<电脑局域网IP>:8000/dino-game.html`（或 `http://<电脑局域网IP>:8000/`）——不走 GitHub、无外网依赖，秒开（手机需与电脑同一 Wi‑Fi；若打不开检查路由器 AP 隔离/防火墙）。
 - 之前（12-23 21:36）发给手机的旧 `dino-game.html` 是 **v4 快照（不含 v5 翻牌修复）**，若手机仍留着旧文件会出现牌背残留；请用本版重新发送/覆盖。
 
 ---
@@ -276,6 +279,7 @@ src/
   main.js                  启动断言与装配（模式宿主、事件→渲染/音效/粒子/播报、元层接线）
 tests/                     node:test 自动化测试 + 测试工具 + 覆盖/报告文档
 tools/build-standalone.js  可选单文件生成器（Node CJS；`node tools/build-standalone.js` → 根 dino-game.html；确定性输出，供测试逐字节校验）
+tools/deploy-pages.js      发布脚本：重建 dino-game.html → 写入 gh-pages 孤儿分支（index.html + dino-game.html + .nojekyll）并强推；`https://aqxije.github.io/memory-match/` 即单文件版
 docs/                      本地讨论稿/SPEC/架构/验收/测试计划/美术样张（.gitignore 排除，不随精简仓库上传）
 reviews/                   本地双评审报告与截图（.gitignore 排除）
 README.md                  本文件
@@ -294,7 +298,7 @@ README.md                  本文件
 - **模式宿主**：`main.js` 按模式装配游戏实例（classic / assoc）：经典实例不包装存储；关联实例的 storage shim 仅把 `mm.v1.leaderboard` 重定向到 `mm.v1.leaderboard.assoc`（`mm.v1.settings` 共享）。模式不是状态机维度：`snapshot.mode` 为只读字段，事件/状态机语义与经典一致。M8 专属的 `createRng` / `initialDifficulty` 接缝与每日文案/VM 本版不保留（后续追加每日挑战时按设计再加回）。
 - **性能**：渲染层零定时器（HUD 由逻辑层 `tick` 事件驱动）；动画只使用 `transform` / `opacity`；粒子单次 ≤12、同时存活 ≤120、结束自动移除；事件委托不重绑；模式切换重建实例并取消旧订阅。
 - **视觉与响应式**：卡片 3D 翻转由块级 `.card__inner` 驱动；**翻牌分层（v5）**：`.card__inner` 保留 `preserve-3d` 旋转（`-webkit-` 前缀），同时用 `visibility` 在相邻帧 **77°→105°**（约 90° 侧立附近；`--dur-flip` 的 14% 延迟，实测切换约 51ms）硬切换正反面（初始正面隐藏/背面可见；`.is-face-up` 后正面可见/背面隐藏）——**任一时刻只渲染一个面，且可见面始终朝向观众**（无空白帧、无镜像背帧），避免移动端 WebKit 上 `backface-visibility` 失效或正反面共面 z-fighting 把牌背裂纹/圆点残留到正面；`.card.is-matched` 的前面 0.8 透明也不会透出背面；`prefers-reduced-motion` 下取消 `visibility` 延迟立即切换；`@supports not (transform-style: preserve-3d)` 的旧浏览器回退恢复 opacity 交叉淡化（两面保持可见）；18 只恐龙 3D 素材在 44/53/64/96px 彩色与灰度下目检（对照 `reviews/dino/art-v3/24-3d-44-53-color-gray.png`；144px WebP 内联，含 alpha/柔影；3D 自然配色为已批准艺术折中——图形对比度代理 9/19 中位 <3:1，见已知限制 16）；布局统一由 `computeLayout` 计算（含棋盘 padding，360×640 与 320×568 无内部/页面横向滚动）；横屏/极矮视口（如 640×360）棋盘区域内部纵向滚动、HUD 与底部按钮固定、卡片保底 44px；关联配对提示层为绝对定位覆盖层，不参与布局；主菜单标题旁 3D 角角 64px（360×640 经典仍一屏）。
-- **体积预算（v4 修订）**：首屏口径 = `index.html` + `styles/*.css` + 全部 `<script src>`（图片已内联进 `src/dino-assets.js`，无外部素材请求）；预算 **≤300 KiB（307,200 B；Lead 2026-12-23 修订，原 260 KiB；因 DSH 预览/单页自包含必须内联 base64，+33% 编码开销）**——本版实测 **293,782 B ≈ 286.9 KiB**（index 14,240 + CSS 27,235 + JS 252,307，其中 `dino-assets.js` 114,403；余量 13,418 B）；素材源文件 19 张 84,504 B ≤86,000 B（解码后与内联 data 逐字节一致）；144px 是当前预算下对 3D 素材的折中（160px 源约 93.4KB（>86,000 上限，需同步调测试）→ 内联后首屏约 304.5KB=297.4KiB（仍可在 300KiB 内但余量仅 2.7KB））；后续任何新增须先精简或按 Lead 口径修订预算，不缩小统计口径；单文件 ≤500 行（`render.js` 499 行、`game.js` 479 行已接近上限；`index.html` 238 行；`dino-assets.js` 40 行）。**单文件手机版** `dino-game.html` 为 293,246 B（≈286.4 KiB；CSS/JS/19 图全内联的独立文件，不计入首屏预算，单独 ≤300KiB）；由 `tools/build-standalone.js` 生成，与源码逐字节同步有测试护栏。
+- **体积预算（v4 修订）**：首屏口径 = `index.html` + `styles/*.css` + 全部 `<script src>`（图片已内联进 `src/dino-assets.js`，无外部素材请求）；预算 **≤300 KiB（307,200 B；Lead 2026-12-23 修订，原 260 KiB；因 DSH 预览/单页自包含必须内联 base64，+33% 编码开销）**——本版实测 **293,782 B ≈ 286.9 KiB**（index 14,240 + CSS 27,235 + JS 252,307，其中 `dino-assets.js` 114,403；余量 13,418 B）；素材源文件 19 张 84,504 B ≤86,000 B（解码后与内联 data 逐字节一致）；144px 是当前预算下对 3D 素材的折中（160px 源约 93.4KB（>86,000 上限，需同步调测试）→ 内联后首屏约 304.5KB=297.4KiB（仍可在 300KiB 内但余量仅 2.7KB））；后续任何新增须先精简或按 Lead 口径修订预算，不缩小统计口径；单文件 ≤500 行（`render.js` 499 行、`game.js` 479 行已接近上限；`index.html` 238 行；`dino-assets.js` 40 行）。**单文件手机版** `dino-game.html` 为 293,246 B（≈286.4 KiB；CSS/JS/19 图全内联的独立文件，不计入首屏预算，单独 ≤300KiB）；由 `tools/build-standalone.js` 生成，与源码逐字节同步有测试护栏。 **GitHub Pages 根地址**（`gh-pages` 分支）与 `/dino-game.html` 均为此单文件（293,246 B 一次请求；`main` 上的多文件 `index.html` 不随 Pages 发布）。
 - **内容审校**：18 条恐龙名称/食性/年代/趣闻按 SPEC 冻结表，由产品出稿、评审复核；配色标注「艺术化、非科学复原」；不使用电影桥段（如双脊龙喷毒、迅猛龙开门等）。
 - **代码规模**：v1 约 2953 行；v2 因主题图标/图鉴/关联与测试扩展而增加，v3 以 19 张本地 WebP（84KB）替换内联 SVG，v4 进一步把素材内联进 `src/dino-assets.js`（运行时自包含、兼容 DSH 预览/手机/电脑）；单文件均 ≤500 行、零依赖、模块化分层（v1 自设「≤1200 行」约束已验收豁免，v2/v3/v4 以本说明为准）。
 
