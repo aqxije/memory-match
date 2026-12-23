@@ -4,7 +4,7 @@
 
 - 纯原生 HTML + CSS + JavaScript，**无构建、无第三方依赖、无 CDN、无外链图片/音频/字体**（18 只恐龙与吉祥物角角为**内联 WebP 图片**：`assets/dino/*.webp` 经 base64 内联进 `src/dino-assets.js`；页面运行时零图片请求、自包含；其余是 emoji 与 WebAudio 合成音效）
 - 逻辑核心为 UMD 双模式：浏览器挂 `window.MM.Core.*`，Node 可直接 `require`（自动化测试用）
-- 双击 `index.html`（`file://`）即可完整游玩；也可用任意静态服务器打开
+- **在线试玩（GitHub Pages）**：<https://aqxije.github.io/memory-match/> —— 手机/平板/电脑浏览器直接打开；也可双击 `index.html`（`file://`）离线游玩，或用任意静态服务器打开
 - 主题：恐龙（森林绿 / 火山橙 / 沙土黄 / 蛋壳米白），主名《恐龙翻翻乐》，副标「翻开恐龙蛋，记住它在哪里」
 
 > 本版交付：**恐龙主题换皮 + 经典配对 + 恐龙图鉴（M1）+ 关联配对「恐龙找蛋」（M3，D1–D3）**；**v3 美术**：18 只恐龙与吉祥物「角角」使用真 3D 渲染素材（用户提供的 17 张自然配色概念稿 + 参考图三角龙 → 144px WebP）；**v4 兼容性修复**：素材改为**内联 WebP data URI + `<img>`**（`assets/dino/*.webp` → `src/dino-assets.js`；去掉 SVG sprite/`<use>`），**DSH HTML 预览器（blob/沙箱 iframe）、手机浏览器、电脑浏览器、`file://` 与本地 HTTP 均可正常显示**；主菜单标题旁角角 64px、图鉴恐龙图 64px；首屏预算修订为 **300 KiB**（实测 ≈285.9 KiB）。每日挑战「今日挑战」（M8）为套餐 A 的可选尾项，**本版未交付**（不出现入口、不建 `daily.js`、不使用 `mm.v1.daily`；后续版本可追加）。
@@ -26,6 +26,12 @@ python3 -m http.server 8000
 ```
 
 `file://` 下部分浏览器/隐私模式会限制 `localStorage`，此时游戏会自动降级为「本次会话内有效」的内存态（界面提示一次，不阻塞游玩）。若希望最高分、图鉴稳定跨刷新保存，建议使用方式二。
+
+### 方式三：在线试玩（GitHub Pages）
+
+直接访问 **<https://aqxije.github.io/memory-match/>**（由本仓库 `main` 分支根目录部署；HTTPS 下 `localStorage` 正常持久化）。手机、平板、电脑浏览器均可直接打开；仓库设置里也可从 About → Website 进入。
+
+> 说明：DSH 等沙箱预览器里 `localStorage` 不可用（自动降级会话内存态，分数/图鉴不持久）；用本页 GitHub Pages 网址或方式二/方式一即可持久保存。
 
 ---
 
