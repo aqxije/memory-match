@@ -288,7 +288,7 @@ README.md                  本文件
 
 1. **浏览器兼容性**：开发与自动化验证基于 Chrome（headless，含手机视口/触控模拟、`file://`、本地 HTTP、以及模拟 DSH 预览的 blob+沙箱 iframe）；目标为 Chrome / Edge / Firefox 最近两个大版本、Safari 14+/iOS 14+、Android Chrome 100+。**v4 图片改用标准 `<img src="data:image/webp;base64,…">`**（不再依赖 `<use>`+`<image>`/SVG sprite），手机与电脑浏览器通用；Safari/Firefox 真机仍未实测（布局/音频/`dvh` 等依赖沿用既有回退与已知限制）。**WebP data URI 需浏览器支持 WebP（Safari 14+/iOS 14+、Chrome/Edge/Firefox 现代版本；过旧浏览器会显示空白图——已知限制）**。
 2. **Emoji 缺字**：环境/关联面使用 emoji（均为 ≤Emoji 11.0）；很旧的设备可能缺字显示为方框（🦴 骨头为 Emoji 11.0/2018，Android 9 / iOS 12.1+ 支持）；恐龙牌面为内联 WebP 图片，不受影响。牌面 emoji 随系统画风略有差异。
-3. **DSH HTML 预览器兼容**：DSH 预览只把 `script[src]`/`link[stylesheet]` 内联成 blob URL 并写入 `sandbox="allow-scripts"` 的 blob iframe，**相对路径图片无法加载**（v3 的 `assets/dino/*.webp` 因此空白）；v4 把图片内联进 JS 后，DSH 预览、`file://`、静态服务器、手机/电脑浏览器均可显示。**后续若新增图片素材，必须同样内联（data URI），不能使用相对路径图片**。
+3. **DSH HTML 预览器兼容**：DSH 预览只把 `script[src]`/`link[stylesheet]` 内联成 blob URL 并写入 `sandbox="allow-scripts"` 的 blob iframe，**相对路径图片无法加载**（v3 的 `assets/dino/*.webp` 因此空白）；v4 把图片内联进 JS 后，DSH 预览、`file://`、静态服务器、手机/电脑浏览器均可显示。**DSH 预览的沙箱内 `localStorage` 不可用（抛 SecurityError）→ 自动降级为会话内存态：本次预览里可正常玩，但最佳分/排行榜/图鉴不会持久保存**；要跨刷新保存请用「方式二：本地静态服务器」或直接 `file://`/部署后打开。**后续若新增图片素材，必须同样内联（data URI），不能使用相对路径图片**。
 4. **file:// 下持久化差异**：部分浏览器或隐私模式限制 `localStorage`，此时自动降级为内存态（本次会话内有效）；需要稳定保存最高分/图鉴时请使用本地静态服务器方式运行。
 5. **iOS 硬件静音键**可能同时静音 WebAudio，导致音效无声；视觉与文字反馈独立完整，不影响玩法与计时。
 6. **音效需首次用户手势解锁**（浏览器自动播放策略）：页面加载后未进行任何点击/按键前不会发声；首次点击或按键后自动解锁。
