@@ -210,7 +210,7 @@ python3 -m http.server 8000
 node --test tests/
 ```
 
-- 当前结果：**219 条用例 / 20 个用例文件 + 5 个 helpers，全部通过（exit 0）**；在无 `docs/`、无 `reviews/` 的干净副本上同样 219/219 通过（见 `tests/TEST-REPORT.md` 与 `tests/AC-COVERAGE.md`；Phase 1 时 175 条、Phase 2 时 211 条、fix2 时 216 条）。
+- 当前结果：**221 条用例 / 20 个用例文件 + 5 个 helpers，全部通过（exit 0）**；在无 `docs/`、无 `reviews/` 的干净副本上同样 221/221 通过（见 `tests/TEST-REPORT.md` 与 `tests/AC-COVERAGE.md`；Phase 1 时 175 条、Phase 2 时 211 条、fix2 时 216 条、v3 时 219 条、v4 收尾 221 条含 2 条 glyph-view 假 DOM 行为用例）。
 - 测试只针对纯逻辑核心、纯视图模型与工程约束（无 DOM、无真实 sleep、无网络），通过注入假时钟 / 固定种子 RNG / fake storage 精确断言：
   - 经典回归（状态机/翻牌/判定锁/计分/星级/排行榜/暂停/重开/切后台）与行为断言零放宽
   - 符号目录与内容表（18 物种/28 面/24 池/10 对/M3 抽取与 RangeError/未知兜底）
@@ -218,7 +218,7 @@ node --test tests/
   - 关联配对（牌组、判定、独立榜隔离、模式宿主、D4 限制、提示/文案纯函数）
   - （每日挑战 M8 未交付，故无 daily 测试；M8 专属的 `createRng`/`initialDifficulty` 接缝不保留）
   - 视图模型（glyph/aria/HUD 模式前缀/图鉴 VM/提示 VM/`resolveModal` 三态/文案函数）
-  - 工程/主题静态检查（脚本序↔boot 断言（含 `DinoAssets`）、内联数据 URI↔`assets/dino` 源文件逐字节一致、WebP/144×144/alpha/总量、内联图片字形/菜单角角/图鉴空态 `<img>`、体积/行数（含内联素材）、`STORAGE_KEYS` 两键、安全扫描、负向词范围）
+  - 工程/主题静态检查（脚本序↔boot 断言（含 `DinoAssets`）、内联数据 URI↔`assets/dino` 源文件逐字节一致、WebP/144×144/alpha/总量、内联图片字形/菜单角角/图鉴空态 `<img>`、glyph-view 假 DOM 行为（图片/缺图兜底 `?`/emoji/幂等）、体积/行数（含内联素材）、`STORAGE_KEYS` 两键、安全扫描、负向词范围）
 - 浏览器人工核验清单与证据归档见本地 `docs/arch/dino-verification.md` / `reviews/`（不随精简仓库上传）。
 - 测试辅助工具：`tests/helpers/`（fake-clock、fake-storage、seeded-rng、recorder、harness）。
 
